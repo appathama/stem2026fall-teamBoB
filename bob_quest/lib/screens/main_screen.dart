@@ -18,17 +18,17 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int selectedIndex = 0;
 
-  // Starter quests, used the first time the app opens.
-  List<Quest> quests = [
-    Quest('Finish homework', 20, 5),
-    Quest('Study for 30 minutes', 15, 3),
-    Quest('Clean your room', 10, 2),
-    Quest('Go for a walk', 10, 2),
-  ];
+  // The most quests per day that can give rewards. Change it to test!
+  int dailyRewardLimit = 3;
+
+  List<Quest> quests = [];
   int totalXp = 0;
   int totalGems = 0;
 
-  // Items the player can buy in the shop.
+  // These track how many rewards were earned today.
+  int rewardedToday = 0;
+  String rewardDay = '';
+
   List<ShopItem> shopItems = [
     ShopItem('Leather Boots', 5, Icons.hiking),
     ShopItem('Iron Shield', 10, Icons.shield),
@@ -43,17 +43,17 @@ class _MainScreenState extends State<MainScreen> {
     loadData();
   }
 
-  // SAVE: turns our data into text and stores it on the device.
   Future<void> saveData() async {
     SharedPreferencesAsync prefs = SharedPreferencesAsync();
 
-    // Each quest becomes one line of text: title|xp|gems|isDone
+    // Each quest becomes one line: title|xp|gems|isDone|dueDate
     List<String> lines = [];
     for (Quest quest in quests) {
-      lines.add('${quest.title}|${quest.xp}|${quest.gems}|${quest.isDone}');
+      String dueText = quest.dueDate.toIso8601String();
+      lines.add(
+          '${quest.title}|${quest.xp}|${quest.gems}|${quest.isDone}|$dueText');
     }
 
-    // Save the NAMES of the items the player owns.
     List<String> ownedNames = [];
     for (ShopItem item in shopItems) {
       if (item.isOwned) {
@@ -65,9 +65,10 @@ class _MainScreenState extends State<MainScreen> {
     await prefs.setInt('totalXp', totalXp);
     await prefs.setInt('totalGems', totalGems);
     await prefs.setStringList('ownedItems', ownedNames);
+    await prefs.setInt('rewardedToday', rewardedToday);
+    await prefs.setString('rewardDay', rewardDay);
   }
 
-  // LOAD: reads the saved text and turns it back into our data.
   Future<void> loadData() async {
     SharedPreferencesAsync prefs = SharedPreferencesAsync();
 
@@ -75,8 +76,10 @@ class _MainScreenState extends State<MainScreen> {
     int? savedXp = await prefs.getInt('totalXp');
     int? savedGems = await prefs.getInt('totalGems');
     List<String>? ownedNames = await prefs.getStringList('ownedItems');
+    int? savedRewarded = await prefs.getInt('rewardedToday');
+    String? savedRewardDay = await prefs.getString('rewardDay');
 
-    // First time opening the app: keep the starter data and stop.
+    // First time opening the app: nothing saved yet.
     if (lines == null) {
       return;
     }
@@ -84,7 +87,15 @@ class _MainScreenState extends State<MainScreen> {
     List<Quest> loadedQuests = [];
     for (String line in lines) {
       List<String> parts = line.split('|');
-      Quest quest = Quest(parts[0], int.parse(parts[1]), int.parse(parts[2]));
+
+      // Older saves have no due date, so we use today for those.
+      DateTime due = DateTime.now();
+      if (parts.length > 4) {
+        due = DateTime.parse(parts[4]);
+      }
+
+      Quest quest =
+          Quest(parts[0], int.parse(parts[1]), int.parse(parts[2]), due);
       quest.isDone = parts[3] == 'true';
       loadedQuests.add(quest);
     }
@@ -93,31 +104,69 @@ class _MainScreenState extends State<MainScreen> {
       quests = loadedQuests;
       totalXp = savedXp ?? 0;
       totalGems = savedGems ?? 0;
+      rewardedToday = savedRewarded ?? 0;
+      rewardDay = savedRewardDay ?? '';
 
-      // If we saved owned items, mark those items as owned again.
       if (ownedNames != null) {
         for (ShopItem item in shopItems) {
-          // contains() checks if the name is in the saved list.
           item.isOwned = ownedNames.contains(item.name);
         }
       }
     });
   }
 
-  void addQuest(String title) {
+  // Today's date as text, like 2026-11-7.
+  String getTodayText() {
+    DateTime now = DateTime.now();
+    return '${now.year}-${now.month}-${now.day}';
+  }
+
+  // Shows a small message at the bottom of the screen.
+  void showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
+  // Every quest is worth the same, so players can't make up huge rewards.
+  void addQuest(String title, DateTime dueDate) {
     String cleanTitle = title.replaceAll('|', ' ');
     setState(() {
-      quests.add(Quest(cleanTitle, 10, 2));
+      quests.add(Quest(cleanTitle, 20, 5, dueDate));
     });
     saveData();
   }
 
   void completeQuest(Quest quest) {
+    // A new day? Start counting rewards again from 0.
+    String today = getTodayText();
+    if (rewardDay != today) {
+      rewardDay = today;
+      rewardedToday = 0;
+    }
+
+    // Decide whether this quest earns rewards.
+    bool earnsReward = false;
+    String message = '';
+    if (quest.daysLeft() < 0) {
+      message = 'Late! Overdue quests give no rewards.';
+    } else if (rewardedToday >= dailyRewardLimit) {
+      message = 'Daily reward limit reached. No rewards this time.';
+    } else {
+      earnsReward = true;
+      message = 'Quest complete! +${quest.xp} XP, +${quest.gems} gems';
+    }
+
     setState(() {
       quest.isDone = true;
-      totalXp = totalXp + quest.xp;
-      totalGems = totalGems + quest.gems;
+      if (earnsReward) {
+        totalXp = totalXp + quest.xp;
+        totalGems = totalGems + quest.gems;
+        rewardedToday = rewardedToday + 1;
+      }
     });
+
+    showMessage(message);
     saveData();
   }
 
@@ -128,9 +177,7 @@ class _MainScreenState extends State<MainScreen> {
     saveData();
   }
 
-  // Buys an item if the player can afford it and doesn't own it yet.
   void buyItem(ShopItem item) {
-    // && means "and": both parts must be true.
     if (item.isOwned == false && totalGems >= item.price) {
       setState(() {
         totalGems = totalGems - item.price;
@@ -142,8 +189,8 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
- // Same level formula as the Home screen.
     int level = totalXp ~/ 50 + 1;
+
     List<Widget> screens = [
       HomeScreen(quests: quests, totalXp: totalXp, totalGems: totalGems),
       QuestsScreen(

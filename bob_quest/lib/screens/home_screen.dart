@@ -13,22 +13,16 @@ class HomeScreen extends StatelessWidget {
     required this.totalGems,
   });
 
-  // How much XP it takes to go up one level.
   final int xpPerLevel = 50;
 
-  // ~/ is "integer division": 120 ~/ 50 is 2 (decimals are dropped).
-  // We add 1 because everyone starts at level 1.
   int getLevel() {
     return totalXp ~/ xpPerLevel + 1;
   }
 
-  // % gives the remainder: 120 % 50 is 20.
-  // That is the XP the player has earned inside the current level.
   int getXpIntoLevel() {
     return totalXp % xpPerLevel;
   }
 
-  // A fun title that changes as the level goes up.
   String getLevelTitle(int level) {
     if (level >= 10) {
       return 'Legend';
@@ -41,25 +35,32 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  // Counts how many quests are not finished yet.
-  int countUnfinished() {
-    int count = 0;
+  // Finds the unfinished quest with the nearest due date.
+  // "Quest?" means the answer can be null (no unfinished quests).
+  Quest? findMostUrgent() {
+    Quest? urgent;
     for (Quest quest in quests) {
       if (quest.isDone == false) {
-        count = count + 1;
+        if (urgent == null || quest.daysLeft() < urgent.daysLeft()) {
+          urgent = quest;
+        }
       }
     }
-    return count;
+    return urgent;
   }
 
-  // Picks Bob's mood from the number of unfinished quests.
-  String getMood(int unfinished) {
-    if (unfinished <= 2) {
+  // Bob's mood depends on the deadline of the most urgent quest.
+  String getMood(Quest? urgent) {
+    if (urgent == null) {
       return 'calm';
-    } else if (unfinished <= 4) {
-      return 'worried';
+    }
+    int days = urgent.daysLeft();
+    if (days < 0) {
+      return 'overwhelmed'; // the deadline has passed
+    } else if (days == 0) {
+      return 'worried'; // due today and not finished
     } else {
-      return 'overwhelmed';
+      return 'calm'; // still have time
     }
   }
 
@@ -73,53 +74,68 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  String getBobMessage(String mood, int unfinished) {
-    if (mood == 'worried') {
-      return 'You still have $unfinished quests to finish...';
-    } else if (mood == 'overwhelmed') {
-      return "$unfinished quests?! Let's start with just one!";
-    } else if (unfinished == 0) {
-      return 'All quests complete. Great work!';
+  // What Bob says when the player opens the app.
+  String getBobMessage(Quest? urgent) {
+    if (quests.isEmpty) {
+      return 'Welcome, adventurer! Add your first quest to begin.';
+    }
+    if (urgent == null) {
+      return 'All caught up! Great work.';
+    }
+
+    int days = urgent.daysLeft();
+    String title = urgent.title;
+
+    if (days < 0) {
+      return 'Your deadline has passed! "$title" was due ${-days} day(s) ago.';
+    } else if (days == 0) {
+      return 'You still have not completed "$title"! It is due today.';
+    } else if (days == 1) {
+      return '"$title" is due tomorrow.';
     } else {
-      return 'You are on track, adventurer!';
+      return '"$title" is due in $days days.';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    int unfinished = countUnfinished();
-    String mood = getMood(unfinished);
+    Quest? urgent = findMostUrgent();
+    String mood = getMood(urgent);
 
     int level = getLevel();
     int xpIntoLevel = getXpIntoLevel();
     String levelTitle = getLevelTitle(level);
-    // A number from 0.0 (empty bar) to 1.0 (full bar).
     double progress = xpIntoLevel / xpPerLevel;
 
     return Scaffold(
       appBar: AppBar(title: const Text('bob_quest')),
-      // SingleChildScrollView lets the screen scroll if it is too tall.
       body: SingleChildScrollView(
         child: Column(
           children: [
             const SizedBox(height: 16),
-            Image.asset(getBobImage(mood), height: 260),
-            const SizedBox(height: 12),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
+            // Bob's speech bubble, like in the comic.
+            Container(
+              margin: const EdgeInsets.symmetric(horizontal: 24),
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: Colors.black, width: 3),
+                borderRadius: BorderRadius.circular(16),
+              ),
               child: Text(
-                getBobMessage(mood, unfinished),
+                getBobMessage(urgent),
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 20),
+                style: const TextStyle(fontSize: 18, color: Colors.black),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 8),
+            Image.asset(getBobImage(mood), height: 260),
+            const SizedBox(height: 12),
             Text(
               'Level $level - $levelTitle',
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
-            // The progress bar shows how close we are to the next level.
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Column(
