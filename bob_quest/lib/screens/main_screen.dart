@@ -142,6 +142,8 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+ // Same level formula as the Home screen.
+    int level = totalXp ~/ 50 + 1;
     List<Widget> screens = [
       HomeScreen(quests: quests, totalXp: totalXp, totalGems: totalGems),
       QuestsScreen(
@@ -152,13 +154,13 @@ class _MainScreenState extends State<MainScreen> {
         onCompleteQuest: completeQuest,
         onDeleteQuest: deleteQuest,
       ),
-      const HeroScreen(),
+      HeroScreen(shopItems: shopItems),
       ShopScreen(
         shopItems: shopItems,
         totalGems: totalGems,
         onBuyItem: buyItem,
       ),
-      const KingdomScreen(),
+      KingdomScreen(level: level),
     ];
 
     return Scaffold(
