@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'screens/main_screen.dart';
 
-import 'package:flutter/material.dart';
-import 'screens/main_screen.dart';
-
 // main() is where every Dart app starts.
 void main() {
   runApp(const MyApp());
