@@ -1,19 +1,46 @@
 import 'package:flutter/material.dart';
+import '../models/quest.dart';
 
-// StatefulWidget because Bob's mood changes while the app runs.
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+// HomeScreen no longer remembers anything itself.
+// It just shows the data that MainScreen gives it.
+class HomeScreen extends StatelessWidget {
+  final List<Quest> quests;
+  final int totalXp;
+  final int totalGems;
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
+  // "required" means we MUST give these values when we create a HomeScreen.
+  const HomeScreen({
+    super.key,
+    required this.quests,
+    required this.totalXp,
+    required this.totalGems,
+  });
 
-class _HomeScreenState extends State<HomeScreen> {
-  // Bob's current mood: 'calm', 'worried' or 'overwhelmed'.
-  String mood = 'calm';
+  // Counts how many quests are not finished yet.
+  int countUnfinished() {
+    int count = 0;
+    // A for-in loop visits every quest in the list, one at a time.
+    for (Quest quest in quests) {
+      if (quest.isDone == false) {
+        count = count + 1;
+      }
+    }
+    return count;
+  }
+
+  // Picks Bob's mood from the number of unfinished quests.
+  String getMood(int unfinished) {
+    if (unfinished <= 2) {
+      return 'calm';
+    } else if (unfinished <= 4) {
+      return 'worried';
+    } else {
+      return 'overwhelmed';
+    }
+  }
 
   // Gives back the picture file that matches the mood.
-  String getBobImage() {
+  String getBobImage(String mood) {
     if (mood == 'worried') {
       return 'assets/images/bob_worried.png';
     } else if (mood == 'overwhelmed') {
@@ -23,62 +50,44 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // Gives back what Bob says for the mood.
-  String getBobMessage() {
+  // Gives back what Bob says.
+  String getBobMessage(String mood, int unfinished) {
     if (mood == 'worried') {
-      return 'You still have quests to finish...';
+      return 'You still have $unfinished quests to finish...';
     } else if (mood == 'overwhelmed') {
-      return 'Your deadline has passed!';
+      return "$unfinished quests?! Let's start with just one!";
+    } else if (unfinished == 0) {
+      return 'All quests complete. Great work!';
     } else {
-      return 'Welcome, adventurer! Your quests are on track.';
+      return 'You are on track, adventurer!';
     }
-  }
-
-  // Saves the new mood, then redraws the screen.
-  void changeMood(String newMood) {
-    setState(() {
-      mood = newMood;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
+    int unfinished = countUnfinished();
+    String mood = getMood(unfinished);
+
     return Scaffold(
       appBar: AppBar(title: const Text('bob_quest')),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Image.asset loads a picture from our assets folder.
-            Image.asset(getBobImage(), height: 320),
+            Image.asset(getBobImage(mood), height: 320),
             const SizedBox(height: 16),
-            Text(getBobMessage(), style: const TextStyle(fontSize: 20)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                getBobMessage(mood, unfinished),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 20),
+              ),
+            ),
             const SizedBox(height: 24),
-            // Test buttons. () { ... } is a small function that runs when tapped.
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                ElevatedButton(
-                  onPressed: () {
-                    changeMood('calm');
-                  },
-                  child: const Text('Calm'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    changeMood('worried');
-                  },
-                  child: const Text('Worried'),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {
-                    changeMood('overwhelmed');
-                  },
-                  child: const Text('Overwhelmed'),
-                ),
-              ],
+            Text(
+              'XP: $totalXp     Gems: $totalGems',
+              style: const TextStyle(fontSize: 18),
             ),
           ],
         ),
