@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/quest.dart';
 
-// HomeScreen no longer remembers anything itself.
-// It just shows the data that MainScreen gives it.
 class HomeScreen extends StatelessWidget {
   final List<Quest> quests;
   final int totalXp;
   final int totalGems;
 
-  // "required" means we MUST give these values when we create a HomeScreen.
   const HomeScreen({
     super.key,
     required this.quests,
@@ -16,10 +13,37 @@ class HomeScreen extends StatelessWidget {
     required this.totalGems,
   });
 
+  // How much XP it takes to go up one level.
+  final int xpPerLevel = 50;
+
+  // ~/ is "integer division": 120 ~/ 50 is 2 (decimals are dropped).
+  // We add 1 because everyone starts at level 1.
+  int getLevel() {
+    return totalXp ~/ xpPerLevel + 1;
+  }
+
+  // % gives the remainder: 120 % 50 is 20.
+  // That is the XP the player has earned inside the current level.
+  int getXpIntoLevel() {
+    return totalXp % xpPerLevel;
+  }
+
+  // A fun title that changes as the level goes up.
+  String getLevelTitle(int level) {
+    if (level >= 10) {
+      return 'Legend';
+    } else if (level >= 5) {
+      return 'Hero';
+    } else if (level >= 3) {
+      return 'Adventurer';
+    } else {
+      return 'Rookie';
+    }
+  }
+
   // Counts how many quests are not finished yet.
   int countUnfinished() {
     int count = 0;
-    // A for-in loop visits every quest in the list, one at a time.
     for (Quest quest in quests) {
       if (quest.isDone == false) {
         count = count + 1;
@@ -39,7 +63,6 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  // Gives back the picture file that matches the mood.
   String getBobImage(String mood) {
     if (mood == 'worried') {
       return 'assets/images/bob_worried.png';
@@ -50,7 +73,6 @@ class HomeScreen extends StatelessWidget {
     }
   }
 
-  // Gives back what Bob says.
   String getBobMessage(String mood, int unfinished) {
     if (mood == 'worried') {
       return 'You still have $unfinished quests to finish...';
@@ -68,14 +90,21 @@ class HomeScreen extends StatelessWidget {
     int unfinished = countUnfinished();
     String mood = getMood(unfinished);
 
+    int level = getLevel();
+    int xpIntoLevel = getXpIntoLevel();
+    String levelTitle = getLevelTitle(level);
+    // A number from 0.0 (empty bar) to 1.0 (full bar).
+    double progress = xpIntoLevel / xpPerLevel;
+
     return Scaffold(
       appBar: AppBar(title: const Text('bob_quest')),
-      body: Center(
+      // SingleChildScrollView lets the screen scroll if it is too tall.
+      body: SingleChildScrollView(
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Image.asset(getBobImage(mood), height: 320),
             const SizedBox(height: 16),
+            Image.asset(getBobImage(mood), height: 260),
+            const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Text(
@@ -84,11 +113,29 @@ class HomeScreen extends StatelessWidget {
                 style: const TextStyle(fontSize: 20),
               ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            Text(
+              'Level $level - $levelTitle',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            // The progress bar shows how close we are to the next level.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Column(
+                children: [
+                  LinearProgressIndicator(value: progress, minHeight: 12),
+                  const SizedBox(height: 4),
+                  Text('$xpIntoLevel / $xpPerLevel XP to next level'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
             Text(
               'XP: $totalXp     Gems: $totalGems',
               style: const TextStyle(fontSize: 18),
             ),
+            const SizedBox(height: 16),
           ],
         ),
       ),

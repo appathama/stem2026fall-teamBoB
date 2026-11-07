@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/quest.dart';
+import '../models/shop_item.dart';
 import 'home_screen.dart';
 import 'quests_screen.dart';
 import 'hero_screen.dart';
@@ -14,10 +16,9 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  // Which tab is selected. 0 = Home, 1 = Quests, and so on.
   int selectedIndex = 0;
 
-  // The app's data lives HERE so every screen can share it.
+  // Starter quests, used the first time the app opens.
   List<Quest> quests = [
     Quest('Finish homework', 20, 5),
     Quest('Study for 30 minutes', 15, 3),
@@ -27,32 +28,120 @@ class _MainScreenState extends State<MainScreen> {
   int totalXp = 0;
   int totalGems = 0;
 
-  // Adds a new quest worth 10 XP and 2 gems.
-  void addQuest(String title) {
+  // Items the player can buy in the shop.
+  List<ShopItem> shopItems = [
+    ShopItem('Leather Boots', 5, Icons.hiking),
+    ShopItem('Iron Shield', 10, Icons.shield),
+    ShopItem('Magic Wand', 15, Icons.auto_fix_high),
+    ShopItem('Golden Crown', 30, Icons.workspace_premium),
+    ShopItem('Dragon Gem', 50, Icons.diamond),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    loadData();
+  }
+
+  // SAVE: turns our data into text and stores it on the device.
+  Future<void> saveData() async {
+    SharedPreferencesAsync prefs = SharedPreferencesAsync();
+
+    // Each quest becomes one line of text: title|xp|gems|isDone
+    List<String> lines = [];
+    for (Quest quest in quests) {
+      lines.add('${quest.title}|${quest.xp}|${quest.gems}|${quest.isDone}');
+    }
+
+    // Save the NAMES of the items the player owns.
+    List<String> ownedNames = [];
+    for (ShopItem item in shopItems) {
+      if (item.isOwned) {
+        ownedNames.add(item.name);
+      }
+    }
+
+    await prefs.setStringList('quests', lines);
+    await prefs.setInt('totalXp', totalXp);
+    await prefs.setInt('totalGems', totalGems);
+    await prefs.setStringList('ownedItems', ownedNames);
+  }
+
+  // LOAD: reads the saved text and turns it back into our data.
+  Future<void> loadData() async {
+    SharedPreferencesAsync prefs = SharedPreferencesAsync();
+
+    List<String>? lines = await prefs.getStringList('quests');
+    int? savedXp = await prefs.getInt('totalXp');
+    int? savedGems = await prefs.getInt('totalGems');
+    List<String>? ownedNames = await prefs.getStringList('ownedItems');
+
+    // First time opening the app: keep the starter data and stop.
+    if (lines == null) {
+      return;
+    }
+
+    List<Quest> loadedQuests = [];
+    for (String line in lines) {
+      List<String> parts = line.split('|');
+      Quest quest = Quest(parts[0], int.parse(parts[1]), int.parse(parts[2]));
+      quest.isDone = parts[3] == 'true';
+      loadedQuests.add(quest);
+    }
+
     setState(() {
-      quests.add(Quest(title, 10, 2));
+      quests = loadedQuests;
+      totalXp = savedXp ?? 0;
+      totalGems = savedGems ?? 0;
+
+      // If we saved owned items, mark those items as owned again.
+      if (ownedNames != null) {
+        for (ShopItem item in shopItems) {
+          // contains() checks if the name is in the saved list.
+          item.isOwned = ownedNames.contains(item.name);
+        }
+      }
     });
   }
 
-  // Marks a quest done and gives the rewards.
+  void addQuest(String title) {
+    String cleanTitle = title.replaceAll('|', ' ');
+    setState(() {
+      quests.add(Quest(cleanTitle, 10, 2));
+    });
+    saveData();
+  }
+
   void completeQuest(Quest quest) {
     setState(() {
       quest.isDone = true;
       totalXp = totalXp + quest.xp;
       totalGems = totalGems + quest.gems;
     });
+    saveData();
   }
 
-  // Removes a quest from the list.
   void deleteQuest(Quest quest) {
     setState(() {
       quests.remove(quest);
     });
+    saveData();
+  }
+
+  // Buys an item if the player can afford it and doesn't own it yet.
+  void buyItem(ShopItem item) {
+    // && means "and": both parts must be true.
+    if (item.isOwned == false && totalGems >= item.price) {
+      setState(() {
+        totalGems = totalGems - item.price;
+        item.isOwned = true;
+      });
+      saveData();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // The screens are made here so they always get the newest data.
     List<Widget> screens = [
       HomeScreen(quests: quests, totalXp: totalXp, totalGems: totalGems),
       QuestsScreen(
@@ -64,7 +153,11 @@ class _MainScreenState extends State<MainScreen> {
         onDeleteQuest: deleteQuest,
       ),
       const HeroScreen(),
-      const ShopScreen(),
+      ShopScreen(
+        shopItems: shopItems,
+        totalGems: totalGems,
+        onBuyItem: buyItem,
+      ),
       const KingdomScreen(),
     ];
 
