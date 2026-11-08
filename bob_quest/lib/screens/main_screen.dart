@@ -29,12 +29,12 @@ class _MainScreenState extends State<MainScreen> {
   int rewardedToday = 0;
   String rewardDay = '';
 
-  List<ShopItem> shopItems = [
-    ShopItem('Leather Boots', 5, Icons.hiking),
-    ShopItem('Iron Shield', 10, Icons.shield),
-    ShopItem('Magic Wand', 15, Icons.auto_fix_high),
-    ShopItem('Golden Crown', 30, Icons.workspace_premium),
-    ShopItem('Dragon Gem', 50, Icons.diamond),
+    List<ShopItem> shopItems = [
+    ShopItem('Leather Boots', 5, Icons.hiking, 'assets/images/gear_boots.png'),
+    ShopItem('Iron Shield', 10, Icons.shield, 'assets/images/gear_shield.png'),
+    ShopItem('Magic Wand', 15, Icons.auto_fix_high, 'assets/images/gear_wand.png'),
+    ShopItem('Golden Crown', 30, Icons.workspace_premium, 'assets/images/gear_crown.png'),
+    ShopItem('Dragon Gem', 50, Icons.diamond, 'assets/images/gear_gem.png'),
   ];
 
   @override
@@ -192,7 +192,7 @@ class _MainScreenState extends State<MainScreen> {
     int level = totalXp ~/ 50 + 1;
 
     List<Widget> screens = [
-      HomeScreen(quests: quests, totalXp: totalXp, totalGems: totalGems),
+      HomeScreen(quests: quests, totalXp: totalXp, totalGems: totalGems, shopItems: shopItems,),
       QuestsScreen(
         quests: quests,
         totalXp: totalXp,
