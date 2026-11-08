@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../widgets/bob_view.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'login_screen.dart';
+import 'story_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final List<Quest> quests;
@@ -48,12 +51,51 @@ class HomeScreen extends StatelessWidget {
     return urgent;
   }
 
-  String getMood(Quest? urgent) {
-    if (urgent == null) return 'calm';
-    int days = urgent.daysLeft();
-    if (days < 0) return 'overwhelmed';
-    if (days == 0) return 'worried';
+      // Every unfinished quest adds stress points. Closer deadlines add more.
+    // Every unfinished quest adds stress points. Closer deadlines add more.
+  int getStress() {
+    int stress = 0;
+    for (Quest quest in quests) {
+      if (!quest.isDone) {
+        int days = quest.daysLeft();
+        if (days < 0) {
+          stress = stress + 6; // overdue
+        } else if (days == 0) {
+          stress = stress + 2; // due today
+        } else if (days <= 7) {
+          stress = stress + 1; // due this week
+        }
+      }
+    }
+    return stress;
+  }
+
+  String getMood() {
+    int stress = getStress();
+    if (stress >= 6) return 'overwhelmed';
+    if (stress >= 2) return 'worried';
     return 'calm';
+  }
+  // Extra line under Bob's message when several quests are waiting
+  String getExtraLine() {
+    int unfinished = 0;
+    int overdue = 0;
+    for (Quest quest in quests) {
+      if (!quest.isDone) {
+        unfinished = unfinished + 1;
+        if (quest.daysLeft() < 0) {
+          overdue = overdue + 1;
+        }
+      }
+    }
+
+    if (unfinished <= 1) return '';
+
+    String line = '\n\nYou have $unfinished unfinished quests';
+    if (overdue > 0) {
+      line = '$line ($overdue overdue)';
+    }
+    return '$line.';
   }
 
   String getBobImage(String mood) {
@@ -79,11 +121,19 @@ class HomeScreen extends StatelessWidget {
     }
     return '"${urgent.title}" is due in $days days.';
   }
-
+    Future<void> logout(BuildContext context) async {
+    SharedPreferencesAsync prefs = SharedPreferencesAsync();
+    await prefs.remove('loggedInUser');
+    if (!context.mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const LoginScreen()),
+    );
+  }
   @override
   Widget build(BuildContext context) {
     Quest? urgent = findMostUrgent();
-    String mood = getMood(urgent);
+    String mood = getMood();
 
     // Collect the pictures of the gear Bob owns
     List<String> ownedGear = [];
@@ -94,7 +144,30 @@ class HomeScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Home')),
+            appBar: AppBar(
+        title: const Text('Home'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_stories),
+            tooltip: 'Replay story',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const StoryScreen(isReplay: true),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout),
+            tooltip: 'Log out',
+            onPressed: () {
+              logout(context);
+            },
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -109,7 +182,7 @@ class HomeScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
-                  getBobMessage(urgent),
+                getBobMessage(urgent) + getExtraLine(),
                   style: const TextStyle(fontSize: 18),
                   textAlign: TextAlign.center,
                 ),
