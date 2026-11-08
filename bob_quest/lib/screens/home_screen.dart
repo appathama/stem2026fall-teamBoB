@@ -5,6 +5,7 @@ import '../widgets/bob_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'login_screen.dart';
 import 'story_screen.dart';
+import '../widgets/quote_card.dart';
 
 class HomeScreen extends StatelessWidget {
   final List<Quest> quests;
@@ -203,7 +204,7 @@ class HomeScreen extends StatelessWidget {
                 minHeight: 10,
               ),
               const SizedBox(height: 8),
-              Text('XP: $totalXp   |   Gems: $totalGems'),
+              Text('XP: $totalXp   |   Gems: $totalGems'), const QuoteCard(),
             ],
           ),
         ),
