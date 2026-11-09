@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/building.dart';
-import '../widgets/kingdom_skyline.dart';
 import '../helpers/mood_helper.dart';
+import '../theme/royal_style.dart';
+import '../widgets/building_picture.dart';
+import '../widgets/kingdom_skyline.dart';
+import '../widgets/royal_panel.dart';
 
 class KingdomScreen extends StatelessWidget {
   // The data and function that MainScreen gives to this screen.
@@ -27,10 +30,8 @@ class KingdomScreen extends StatelessWidget {
     // What to show on the right side, and the small line under the perk.
     Widget rightSide;
     Widget statusLine;
-    double imageFade = 0.35;
 
     if (building.isBuilt) {
-      imageFade = 1.0;
       rightSide = const Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -76,42 +77,33 @@ class KingdomScreen extends StatelessWidget {
       );
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: Colors.black, width: 2),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 80,
-            height: 80,
-            child: Opacity(
-              opacity: imageFade,
-              child: Image.asset(building.image, fit: BoxFit.contain),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: RoyalPanel(
+        padding: const EdgeInsets.all(10),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 80,
+              height: 80,
+              child: BuildingPicture(building: building),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  building.name,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Text(building.perk),
-                const SizedBox(height: 4),
-                statusLine,
-              ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(building.name, style: royalTitle(17)),
+                  Text(building.perk),
+                  const SizedBox(height: 4),
+                  statusLine,
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          rightSide,
-        ],
+            const SizedBox(width: 8),
+            rightSide,
+          ],
+        ),
       ),
     );
   }
@@ -127,11 +119,15 @@ class KingdomScreen extends StatelessWidget {
     }
 
     // The kingdom's mood follows Bob's mood, so it follows your deadlines.
-    Color statusColor = Colors.green.shade700;
+    // statusColor is for the writing, statusFill is for the plaque behind it.
+    Color statusColor = Colors.green.shade800;
+    Color statusFill = const Color(0xFFE6F2CF);
     if (mood == 'worried') {
-      statusColor = Colors.orange.shade800;
+      statusColor = Colors.orange.shade900;
+      statusFill = const Color(0xFFFFE9B0);
     } else if (mood == 'overwhelmed') {
-      statusColor = Colors.red;
+      statusColor = Colors.red.shade900;
+      statusFill = const Color(0xFFF5C9C3);
     }
 
     // One card for each building.
@@ -148,7 +144,7 @@ class KingdomScreen extends StatelessWidget {
           Text(
             kingdomName,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: royalTitle(26),
           ),
           const SizedBox(height: 8),
           KingdomSkyline(buildings: buildings, height: 90),
@@ -156,25 +152,16 @@ class KingdomScreen extends StatelessWidget {
           Text(
             'Level $level   |   Gems: $totalGems   |   Built: $builtCount/${buildings.length}',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16),
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: statusColor, width: 3),
-              borderRadius: BorderRadius.circular(16),
-            ),
+          const SizedBox(height: 10),
+          RoyalPanel(
+            color: statusFill,
             child: Column(
               children: [
                 Text(
                   'Kingdom status: ${getKingdomStatus(mood)}',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: statusColor,
-                  ),
+                  style: royalTitle(18, color: statusColor),
                 ),
                 const SizedBox(height: 4),
                 const Text(
@@ -185,10 +172,7 @@ class KingdomScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Build to grow stronger',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
+          Text('Build to grow stronger', style: royalTitle(18)),
           const SizedBox(height: 8),
           ...cards,
         ],

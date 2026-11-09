@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/shop_item.dart';
+import '../theme/royal_style.dart';
 
 class ShopScreen extends StatelessWidget {
   // The data and function that MainScreen gives to this screen.
@@ -25,7 +26,7 @@ class ShopScreen extends StatelessWidget {
           // Top bar showing how many gems the player has.
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.deepPurple.shade50,
+            color: parchmentDark,
             child: Column(
               children: [
                 Text('Your gems: $totalGems',

@@ -4,9 +4,11 @@ import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
 import '../helpers/mood_helper.dart';
+import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
 import '../widgets/kingdom_skyline.dart';
 import '../widgets/quote_card.dart';
+import '../widgets/royal_panel.dart';
 import 'login_screen.dart';
 import 'story_screen.dart';
 
@@ -88,10 +90,10 @@ class HomeScreen extends StatelessWidget {
 
   String getBobMessage(Quest? urgent) {
     if (quests.isEmpty) {
-      return 'Welcome, adventurer! Add your first quest to begin.';
+      return 'Welcome, my liege! Add your first quest to the Quest Board.';
     }
     if (urgent == null) {
-      return 'All caught up! Great work.';
+      return 'All caught up! The kingdom rejoices.';
     }
     int days = urgent.daysLeft();
     if (days < 0) {
@@ -160,23 +162,16 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             children: [
               // The kingdom banner: its name, its buildings, and its mood.
-              Text(
-                kingdomName,
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 6),
+              Text(kingdomName, style: royalTitle(26)),
+              const SizedBox(height: 8),
               KingdomSkyline(buildings: buildings, height: 70),
-              const SizedBox(height: 4),
-              Text('Kingdom status: ${getKingdomStatus(mood)}'),
+              const SizedBox(height: 6),
+              Text(
+                'Kingdom status: ${getKingdomStatus(mood)}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: Colors.black, width: 3),
-                  borderRadius: BorderRadius.circular(16),
-                ),
+              RoyalPanel(
                 child: Text(
                   getBobMessage(urgent) + getExtraLine(),
                   style: const TextStyle(fontSize: 18),
@@ -191,15 +186,19 @@ class HomeScreen extends StatelessWidget {
               ),
               Text(
                 'Level ${getLevel()} - ${getLevelTitle()}',
-                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                style: royalTitle(22),
               ),
               const SizedBox(height: 8),
               LinearProgressIndicator(
                 value: getXpIntoLevel() / xpPerLevel,
-                minHeight: 10,
+                minHeight: 12,
+                borderRadius: BorderRadius.circular(6),
               ),
               const SizedBox(height: 8),
-              Text('XP: $totalXp   |   Gems: $totalGems'),
+              Text(
+                'XP: $totalXp   |   Gems: $totalGems',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
               const QuoteCard(),
             ],
           ),

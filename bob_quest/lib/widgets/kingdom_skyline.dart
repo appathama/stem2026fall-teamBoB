@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/building.dart';
+import 'building_picture.dart';
 
-// A row showing all the kingdom's buildings.
-// Built ones are in full color. Buildings not built yet are faded.
+// A row showing all the kingdom's buildings under a blue sky.
+// Built ones are in full color. The rest are dark shadows.
 class KingdomSkyline extends StatelessWidget {
   final List<Building> buildings;
   final double height;
@@ -18,21 +19,12 @@ class KingdomSkyline extends StatelessWidget {
     List<Widget> slots = [];
 
     for (Building building in buildings) {
-      // Opacity: 1.0 = normal, 0.0 = invisible.
-      double fade = 0.2;
-      if (building.isBuilt) {
-        fade = 1.0;
-      }
-
       // Expanded gives every building the same share of the width.
       slots.add(
         Expanded(
           child: SizedBox(
             height: height,
-            child: Opacity(
-              opacity: fade,
-              child: Image.asset(building.image, fit: BoxFit.contain),
-            ),
+            child: BuildingPicture(building: building),
           ),
         ),
       );
@@ -42,7 +34,12 @@ class KingdomSkyline extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFBFE3FA), // sky blue
+        // A gradient fades from one color to another: deep sky to pale sky.
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF7EC3EE), Color(0xFFE4F3FB)],
+        ),
         border: Border.all(color: Colors.black, width: 3),
         borderRadius: BorderRadius.circular(16),
       ),

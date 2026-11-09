@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import '../theme/royal_style.dart';
+import 'royal_panel.dart';
 
-// A card where Bob shows a random quote from the internet (an API).
+// A plaque where Bob shows a random quote from the internet (an API).
 class QuoteCard extends StatefulWidget {
   const QuoteCard({super.key});
 
@@ -79,40 +81,33 @@ class _QuoteCardState extends State<QuoteCard> {
       );
     }
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3ECFF),
-        border: Border.all(color: Colors.black, width: 2),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  "Bob's pep talk",
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+    // Padding adds the empty space above the plaque.
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: RoyalPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text("Bob's pep talk", style: royalTitle(18)),
                 ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh),
-                tooltip: 'Another quote',
-                onPressed: () {
-                  setState(() {
-                    isLoading = true;
-                  });
-                  loadQuote();
-                },
-              ),
-            ],
-          ),
-          content,
-        ],
+                IconButton(
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Another quote',
+                  onPressed: () {
+                    setState(() {
+                      isLoading = true;
+                    });
+                    loadQuote();
+                  },
+                ),
+              ],
+            ),
+            content,
+          ],
+        ),
       ),
     );
   }

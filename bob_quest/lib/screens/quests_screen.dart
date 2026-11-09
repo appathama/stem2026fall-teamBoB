@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/quest.dart';
+import '../theme/royal_style.dart';
 
 class QuestsScreen extends StatefulWidget {
   final List<Quest> quests;
@@ -140,7 +141,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            color: Colors.deepPurple.shade50,
+            color: parchmentDark,
             child: Column(
               children: [
                 Row(
@@ -171,6 +172,8 @@ class _QuestsScreenState extends State<QuestsScreen> {
                         decoration: const InputDecoration(
                           hintText: 'Assignment or task...',
                           border: OutlineInputBorder(),
+                          filled: true,
+                          fillColor: Colors.white,
                         ),
                         onSubmitted: (text) {
                           addQuest();

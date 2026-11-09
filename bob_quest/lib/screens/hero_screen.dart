@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/shop_item.dart';
+import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
 
 class HeroScreen extends StatelessWidget {
@@ -20,7 +21,7 @@ class HeroScreen extends StatelessWidget {
 
     List<Widget> equipmentRows = [];
     if (ownedItems.isEmpty) {
-      equipmentRows.add(const Text('No equipment yet. Visit the Shop!'));
+      equipmentRows.add(const Text('No equipment yet. Visit the Armory!'));
     } else {
       for (ShopItem item in ownedItems) {
         equipmentRows.add(
@@ -41,10 +42,7 @@ class HeroScreen extends StatelessWidget {
                 gearImages: ownedGear,
                 height: 380,
               ),
-              const Text(
-                'Hero Bob',
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-              ),
+              Text('Hero Bob', style: royalTitle(28)),
               Text('Equipment: ${ownedItems.length} / ${shopItems.length}'),
               const SizedBox(height: 12),
               Column(children: equipmentRows),
