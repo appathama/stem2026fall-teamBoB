@@ -5,6 +5,10 @@ class QuestsScreen extends StatefulWidget {
   final List<Quest> quests;
   final int totalXp;
   final int totalGems;
+  final int xpBonus; // extra XP from buildings
+  final int gemBonus; // extra gems from buildings
+  final int rewardsLeft; // rewarded quests the player can still finish today
+  final int dailyLimit; // the most rewarded quests per day
   final void Function(String title, DateTime dueDate) onAddQuest;
   final void Function(Quest quest) onCompleteQuest;
   final void Function(Quest quest) onDeleteQuest;
@@ -14,6 +18,10 @@ class QuestsScreen extends StatefulWidget {
     required this.quests,
     required this.totalXp,
     required this.totalGems,
+    required this.xpBonus,
+    required this.gemBonus,
+    required this.rewardsLeft,
+    required this.dailyLimit,
     required this.onAddQuest,
     required this.onCompleteQuest,
     required this.onDeleteQuest,
@@ -89,6 +97,10 @@ class _QuestsScreenState extends State<QuestsScreen> {
             dueColor = Colors.red;
           }
 
+          // The reward includes the bonuses from the kingdom's buildings.
+          int xpReward = quest.xp + widget.xpBonus;
+          int gemReward = quest.gems + widget.gemBonus;
+
           Widget rightSide;
           if (quest.isDone) {
             rightSide = const Icon(Icons.check_circle, color: Colors.green);
@@ -113,7 +125,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
               style: TextStyle(decoration: lineStyle),
             ),
             subtitle: Text(
-              '$dueText  |  +${quest.xp} XP, +${quest.gems} gems',
+              '$dueText  |  +$xpReward XP, +$gemReward gems',
               style: TextStyle(color: dueColor),
             ),
             trailing: rightSide,
@@ -123,19 +135,27 @@ class _QuestsScreenState extends State<QuestsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Quests')),
+      appBar: AppBar(title: const Text('Quest Board')),
       body: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             color: Colors.deepPurple.shade50,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
+            child: Column(
               children: [
-                Text('XP: ${widget.totalXp}',
-                    style: const TextStyle(fontSize: 20)),
-                Text('Gems: ${widget.totalGems}',
-                    style: const TextStyle(fontSize: 20)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: [
+                    Text('XP: ${widget.totalXp}',
+                        style: const TextStyle(fontSize: 20)),
+                    Text('Gems: ${widget.totalGems}',
+                        style: const TextStyle(fontSize: 20)),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Rewards left today: ${widget.rewardsLeft} of ${widget.dailyLimit}',
+                ),
               ],
             ),
           ),

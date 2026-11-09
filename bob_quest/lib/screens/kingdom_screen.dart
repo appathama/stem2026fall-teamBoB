@@ -1,66 +1,196 @@
 import 'package:flutter/material.dart';
 import '../models/building.dart';
+import '../widgets/kingdom_skyline.dart';
+import '../helpers/mood_helper.dart';
 
 class KingdomScreen extends StatelessWidget {
-  // The player's current level.
+  // The data and function that MainScreen gives to this screen.
   final int level;
+  final int totalGems;
+  final List<Building> buildings;
+  final String kingdomName;
+  final String mood; // 'calm', 'worried' or 'overwhelmed'
+  final void Function(Building building) onBuild;
 
-  const KingdomScreen({super.key, required this.level});
+  const KingdomScreen({
+    super.key,
+    required this.level,
+    required this.totalGems,
+    required this.buildings,
+    required this.kingdomName,
+    required this.mood,
+    required this.onBuild,
+  });
 
-  @override
-  Widget build(BuildContext context) {
-    // Every building and the level needed to unlock it.
-    List<Building> buildings = [
-      Building('Cottage', 1, Icons.cottage),
-      Building('Market', 2, Icons.storefront),
-      Building('Library', 3, Icons.local_library),
-      Building('Blacksmith', 4, Icons.hardware),
-      Building('Castle', 5, Icons.castle),
-    ];
+  // Builds ONE card for ONE building. A method is a function inside a class.
+  Widget makeBuildingCard(Building building) {
+    // What to show on the right side, and the small line under the perk.
+    Widget rightSide;
+    Widget statusLine;
+    double imageFade = 0.35;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Kingdom')),
-      body: Column(
+    if (building.isBuilt) {
+      imageFade = 1.0;
+      rightSide = const Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            color: Colors.deepPurple.shade50,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+          Icon(Icons.check_circle, color: Colors.green, size: 30),
+          Text('Built'),
+        ],
+      );
+      statusLine = const Text(
+        'Active now!',
+        style: TextStyle(color: Colors.green, fontWeight: FontWeight.bold),
+      );
+    } else if (level < building.levelNeeded) {
+      // Not high enough level yet.
+      rightSide = Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.lock, color: Colors.grey, size: 30),
+          Text('Level ${building.levelNeeded}'),
+        ],
+      );
+      statusLine = Text(
+        'Reach level ${building.levelNeeded} to build',
+        style: const TextStyle(color: Colors.grey),
+      );
+    } else if (totalGems >= building.cost) {
+      // Level is high enough AND the player has enough gems.
+      rightSide = ElevatedButton(
+        onPressed: () {
+          onBuild(building);
+        },
+        child: Text('Build\n${building.cost} gems', textAlign: TextAlign.center),
+      );
+      statusLine = const Text('Ready to build!');
+    } else {
+      // Level is fine, but not enough gems: a gray button.
+      rightSide = ElevatedButton(
+        onPressed: null,
+        child: Text('Build\n${building.cost} gems', textAlign: TextAlign.center),
+      );
+      statusLine = Text(
+        'Need ${building.cost - totalGems} more gems',
+        style: const TextStyle(color: Colors.grey),
+      );
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: Colors.black, width: 2),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 80,
+            height: 80,
+            child: Opacity(
+              opacity: imageFade,
+              child: Image.asset(building.image, fit: BoxFit.contain),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your level: $level',
-                    style: const TextStyle(fontSize: 20)),
+                Text(
+                  building.name,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                Text(building.perk),
+                const SizedBox(height: 4),
+                statusLine,
               ],
             ),
           ),
-          Expanded(
-            child: ListView.builder(
-              itemCount: buildings.length,
-              itemBuilder: (context, index) {
-                Building building = buildings[index];
+          const SizedBox(width: 8),
+          rightSide,
+        ],
+      ),
+    );
+  }
 
-                // true if the player has reached the level this building needs.
-                bool isUnlocked = level >= building.levelNeeded;
+  @override
+  Widget build(BuildContext context) {
+    // Count how many buildings are built.
+    int builtCount = 0;
+    for (Building building in buildings) {
+      if (building.isBuilt) {
+        builtCount = builtCount + 1;
+      }
+    }
 
-                if (isUnlocked) {
-                  return ListTile(
-                    leading: Icon(building.icon,
-                        size: 36, color: Colors.deepPurple),
-                    title: Text(building.name),
-                    subtitle: const Text('Unlocked!'),
-                  );
-                } else {
-                  return ListTile(
-                    leading:
-                        const Icon(Icons.lock, size: 36, color: Colors.grey),
-                    title: Text(building.name,
-                        style: const TextStyle(color: Colors.grey)),
-                    subtitle: Text('Unlocks at level ${building.levelNeeded}'),
-                  );
-                }
-              },
+    // The kingdom's mood follows Bob's mood, so it follows your deadlines.
+    Color statusColor = Colors.green.shade700;
+    if (mood == 'worried') {
+      statusColor = Colors.orange.shade800;
+    } else if (mood == 'overwhelmed') {
+      statusColor = Colors.red;
+    }
+
+    // One card for each building.
+    List<Widget> cards = [];
+    for (Building building in buildings) {
+      cards.add(makeBuildingCard(building));
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Your Kingdom')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(
+            kingdomName,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          KingdomSkyline(buildings: buildings, height: 90),
+          const SizedBox(height: 8),
+          Text(
+            'Level $level   |   Gems: $totalGems   |   Built: $builtCount/${buildings.length}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: statusColor, width: 3),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  'Kingdom status: ${getKingdomStatus(mood)}',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: statusColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'The kingdom feels your deadlines. Finish your quests to keep the realm calm!',
+                  textAlign: TextAlign.center,
+                ),
+              ],
             ),
           ),
+          const SizedBox(height: 16),
+          const Text(
+            'Build to grow stronger',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          ...cards,
         ],
       ),
     );
