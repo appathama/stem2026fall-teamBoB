@@ -19,32 +19,38 @@ class MyApp extends StatelessWidget {
       // The theme sets the look of the whole app in one place.
       theme: ThemeData(
         useMaterial3: true,
+        // brightness: dark makes writing light and backgrounds dark.
         colorScheme: ColorScheme.fromSeed(
-          seedColor: royalPurple,
-          secondary: gold,
+          seedColor: agedGold,
+          brightness: Brightness.dark,
+          primary: agedGold,
+          onPrimary: ashBlack,
+          surface: ashCard,
+          onSurface: ivory,
         ),
-        scaffoldBackgroundColor: parchment,
+        scaffoldBackgroundColor: ashBlack,
 
-        // The top bar: royal purple, gold title, and a gold line underneath.
+        // The top bar: black, a gold title, and a thin gold line underneath.
         appBarTheme: AppBarThemeData(
-          backgroundColor: royalPurple,
-          foregroundColor: gold,
+          backgroundColor: ashBlack,
+          foregroundColor: agedGold,
           centerTitle: true,
           elevation: 0,
           scrolledUnderElevation: 0,
           titleTextStyle: GoogleFonts.cinzel(
-            fontSize: 22,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
-            color: gold,
+            letterSpacing: 2,
+            color: brightGold,
           ),
-          shape: const Border(bottom: BorderSide(color: gold, width: 3)),
+          shape: const Border(bottom: BorderSide(color: dimGold, width: 2)),
         ),
 
-        // The bottom tabs: dark purple with the chosen tab in gold.
+        // The bottom tabs: black, with the chosen tab in bright gold.
         bottomNavigationBarTheme: BottomNavigationBarThemeData(
-          backgroundColor: royalPurple,
-          selectedItemColor: gold,
-          unselectedItemColor: const Color(0xFFB9A8E0),
+          backgroundColor: ashBlack,
+          selectedItemColor: brightGold,
+          unselectedItemColor: mutedText,
           selectedLabelStyle: GoogleFonts.cinzel(
             fontSize: 11,
             fontWeight: FontWeight.bold,
@@ -52,41 +58,47 @@ class MyApp extends StatelessWidget {
           unselectedLabelStyle: GoogleFonts.cinzel(fontSize: 11),
         ),
 
-        // Buttons look like royal seals: crimson with pale gold writing.
+        // Buttons: dark red with a gold edge and almost square corners.
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
-            backgroundColor: crimson,
-            foregroundColor: const Color(0xFFFFE9A8),
-            side: const BorderSide(color: Colors.black, width: 2),
+            backgroundColor: bloodRed,
+            foregroundColor: brightGold,
+            side: const BorderSide(color: agedGold, width: 1.5),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(4),
             ),
             textStyle: GoogleFonts.cinzel(
               fontSize: 14,
               fontWeight: FontWeight.bold,
+              letterSpacing: 1,
             ),
           ),
         ),
         textButtonTheme: TextButtonThemeData(
-          style: TextButton.styleFrom(foregroundColor: royalPurple),
+          style: TextButton.styleFrom(foregroundColor: agedGold),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
-            foregroundColor: royalPurple,
-            side: const BorderSide(color: darkGold, width: 2),
+            foregroundColor: agedGold,
+            side: const BorderSide(color: dimGold, width: 1.5),
           ),
         ),
 
-        // The XP bar is gold on a darker parchment track.
+        // The XP bar is gold on a dark track.
         progressIndicatorTheme: const ProgressIndicatorThemeData(
-          color: darkGold,
-          linearTrackColor: parchmentDark,
+          color: agedGold,
+          linearTrackColor: ashBand,
         ),
 
         // The little messages at the bottom of the screen.
-        snackBarTheme: const SnackBarThemeData(
-          backgroundColor: royalPurple,
-          contentTextStyle: TextStyle(color: Colors.white, fontSize: 15),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: ashCard,
+          contentTextStyle: const TextStyle(color: ivory, fontSize: 15),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(4),
+            side: const BorderSide(color: agedGold, width: 1),
+          ),
         ),
       ),
       home: const LoginScreen(),

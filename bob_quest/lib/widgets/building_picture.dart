@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/building.dart';
 
 // Shows one building's picture.
-// Built: full color. Not built yet: a dark purple shadow of the building,
-// like a blueprint of what is still to come.
+// Built: full color. Not built yet: a pale golden ghost of the building,
+// like a memory of what the kingdom used to be.
 class BuildingPicture extends StatelessWidget {
   final Building building;
 
@@ -19,9 +19,9 @@ class BuildingPicture extends StatelessWidget {
 
     // ColorFiltered repaints the picture. BlendMode.srcIn means
     // "use this one color everywhere the picture has something drawn".
-    // The color starts with 66 (about 40% see-through), so it looks like a shadow.
+    // The color starts with 55 (about 33% see-through), so it looks like a ghost.
     return ColorFiltered(
-      colorFilter: const ColorFilter.mode(Color(0x663B2A6B), BlendMode.srcIn),
+      colorFilter: const ColorFilter.mode(Color(0x55D8C79A), BlendMode.srcIn),
       child: picture,
     );
   }

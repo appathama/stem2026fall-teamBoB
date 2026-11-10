@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/building.dart';
+import '../theme/royal_style.dart';
 import 'building_picture.dart';
 
-// A row showing all the kingdom's buildings under a blue sky.
-// Built ones are in full color. The rest are dark shadows.
+// A row showing all the kingdom's buildings under a dusk sky.
+// Built ones are in full color. The rest are pale golden shadows.
 class KingdomSkyline extends StatelessWidget {
   final List<Building> buildings;
   final double height;
@@ -34,14 +35,14 @@ class KingdomSkyline extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
-        // A gradient fades from one color to another: deep sky to pale sky.
+        // A gradient fades from one color to another: night blue to bronze dusk.
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF7EC3EE), Color(0xFFE4F3FB)],
+          colors: [Color(0xFF10131F), Color(0xFF5A4727)],
         ),
-        border: Border.all(color: Colors.black, width: 3),
-        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: agedGold, width: 1.5),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,

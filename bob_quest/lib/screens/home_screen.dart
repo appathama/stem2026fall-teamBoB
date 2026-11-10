@@ -4,13 +4,15 @@ import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
 import '../helpers/mood_helper.dart';
+import '../helpers/rank_helper.dart';
 import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
+import '../widgets/grace_glow.dart';
 import '../widgets/kingdom_skyline.dart';
 import '../widgets/quote_card.dart';
 import '../widgets/royal_panel.dart';
 import 'login_screen.dart';
-import 'story_screen.dart';
+import 'chronicle_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final List<Quest> quests;
@@ -38,15 +40,6 @@ class HomeScreen extends StatelessWidget {
 
   int getXpIntoLevel() {
     return totalXp % xpPerLevel;
-  }
-
-  // Royal ranks instead of plain titles.
-  String getLevelTitle() {
-    int level = getLevel();
-    if (level >= 10) return 'King';
-    if (level >= 5) return 'Knight';
-    if (level >= 3) return 'Squire';
-    return 'Peasant';
   }
 
   // The unfinished quest with the nearest due date (null if there is none)
@@ -136,13 +129,13 @@ class HomeScreen extends StatelessWidget {
         title: const Text('Royal Hall'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.auto_stories),
-            tooltip: 'Replay story',
+            icon: const Icon(Icons.menu_book),
+            tooltip: 'The Chronicle',
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const StoryScreen(isReplay: true),
+                  builder: (context) => ChronicleScreen(level: getLevel()),
                 ),
               );
             },
@@ -168,24 +161,27 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 'Kingdom status: ${getKingdomStatus(mood)}',
-                style: const TextStyle(fontWeight: FontWeight.bold),
+                style: const TextStyle(fontWeight: FontWeight.bold, color: agedGold),
               ),
               const SizedBox(height: 12),
               RoyalPanel(
                 child: Text(
                   getBobMessage(urgent) + getExtraLine(),
-                  style: const TextStyle(fontSize: 18),
+                  style: loreText(21),
                   textAlign: TextAlign.center,
                 ),
               ),
               const SizedBox(height: 8),
-              BobView(
-                bobImage: getBobImage(mood),
-                gearImages: ownedGear,
-                height: 340,
+              GraceGlow(
+                size: 360,
+                child: BobView(
+                  bobImage: getBobImage(mood),
+                  gearImages: ownedGear,
+                  height: 340,
+                ),
               ),
               Text(
-                'Level ${getLevel()} - ${getLevelTitle()}',
+                'Level ${getLevel()} - ${getRankName(getLevel())}',
                 style: royalTitle(22),
               ),
               const SizedBox(height: 8),

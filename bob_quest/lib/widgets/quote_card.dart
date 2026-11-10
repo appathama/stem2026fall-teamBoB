@@ -70,12 +70,12 @@ class _QuoteCardState extends State<QuoteCard> {
         children: [
           Text(
             '"$quoteText"',
-            style: const TextStyle(fontSize: 16, fontStyle: FontStyle.italic),
+            style: loreText(19),
           ),
           const SizedBox(height: 6),
           Text(
             '- $quoteAuthor',
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: const TextStyle(fontWeight: FontWeight.bold, color: agedGold),
           ),
         ],
       );

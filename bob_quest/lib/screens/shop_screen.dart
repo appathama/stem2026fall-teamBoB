@@ -26,7 +26,7 @@ class ShopScreen extends StatelessWidget {
           // Top bar showing how many gems the player has.
           Container(
             padding: const EdgeInsets.all(16),
-            color: parchmentDark,
+            color: ashBand,
             child: Column(
               children: [
                 Text('Your gems: $totalGems',

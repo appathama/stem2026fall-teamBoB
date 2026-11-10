@@ -4,11 +4,16 @@ import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
 import '../helpers/mood_helper.dart';
+import '../helpers/rank_helper.dart';
+import '../helpers/story_data.dart';
+import '../models/story_chapter.dart';
+import '../widgets/level_up_banner.dart';
 import 'home_screen.dart';
 import 'quests_screen.dart';
 import 'hero_screen.dart';
 import 'shop_screen.dart';
 import 'kingdom_screen.dart';
+import 'story_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -296,6 +301,9 @@ class _MainScreenState extends State<MainScreen> {
       message = 'Quest complete! +$xpGain XP, +$gemGain gems';
     }
 
+    // Remember the level BEFORE the reward, so we can tell if it went up.
+    int levelBefore = getLevel();
+
     setState(() {
       quest.isDone = true;
       if (earnsReward) {
@@ -307,6 +315,57 @@ class _MainScreenState extends State<MainScreen> {
 
     showMessage(message);
     saveData();
+
+    // A new level? Show the banner.
+    int levelAfter = getLevel();
+    if (levelAfter > levelBefore) {
+      showLevelUp(levelBefore, levelAfter);
+    }
+  }
+
+  // The "LEVEL UP" banner. If a chapter of the Chronicle unlocks at the new
+  // level, it also offers to read it right away.
+  void showLevelUp(int oldLevel, int newLevel) {
+    List<StoryChapter> chapters = makeChapters(heroName);
+
+    // Find the chapter that unlocked, if there is one (-1 means none).
+    int unlockedIndex = -1;
+    for (int i = 0; i < chapters.length; i++) {
+      bool isNowUnlocked = chapters[i].levelNeeded > oldLevel &&
+          chapters[i].levelNeeded <= newLevel;
+      if (isNowUnlocked) {
+        unlockedIndex = i;
+      }
+    }
+
+    String chapterTitle = '';
+    if (unlockedIndex >= 0) {
+      chapterTitle = 'Chapter ${unlockedIndex + 1}: ${chapters[unlockedIndex].title}';
+    }
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return LevelUpBanner(
+          level: newLevel,
+          rank: getRankName(newLevel),
+          chapterTitle: chapterTitle,
+          onClose: () {
+            Navigator.pop(dialogContext);
+          },
+          onRead: () {
+            Navigator.pop(dialogContext);
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) =>
+                    StoryScreen(chapterIndex: unlockedIndex, isReplay: true),
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   void deleteQuest(Quest quest) {

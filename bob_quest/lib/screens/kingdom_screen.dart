@@ -120,14 +120,14 @@ class KingdomScreen extends StatelessWidget {
 
     // The kingdom's mood follows Bob's mood, so it follows your deadlines.
     // statusColor is for the writing, statusFill is for the plaque behind it.
-    Color statusColor = Colors.green.shade800;
-    Color statusFill = const Color(0xFFE6F2CF);
+    Color statusColor = Colors.green.shade300;
+    Color statusFill = const Color(0xFF1C2616);
     if (mood == 'worried') {
-      statusColor = Colors.orange.shade900;
-      statusFill = const Color(0xFFFFE9B0);
+      statusColor = Colors.orange.shade300;
+      statusFill = const Color(0xFF302610);
     } else if (mood == 'overwhelmed') {
-      statusColor = Colors.red.shade900;
-      statusFill = const Color(0xFFF5C9C3);
+      statusColor = Colors.red.shade300;
+      statusFill = const Color(0xFF301414);
     }
 
     // One card for each building.

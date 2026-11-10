@@ -92,10 +92,10 @@ class _QuestsScreenState extends State<QuestsScreen> {
 
           // Overdue quests that are not finished are shown in red.
           String dueText = 'Due ${formatDate(quest.dueDate)}';
-          Color dueColor = Colors.grey.shade700;
+          Color dueColor = mutedText;
           if (quest.isDone == false && quest.daysLeft() < 0) {
             dueText = 'OVERDUE - $dueText';
-            dueColor = Colors.red;
+            dueColor = Colors.red.shade300;
           }
 
           // The reward includes the bonuses from the kingdom's buildings.
@@ -141,7 +141,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            color: parchmentDark,
+            color: ashBand,
             child: Column(
               children: [
                 Row(
@@ -173,7 +173,7 @@ class _QuestsScreenState extends State<QuestsScreen> {
                           hintText: 'Assignment or task...',
                           border: OutlineInputBorder(),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: ashCard,
                         ),
                         onSubmitted: (text) {
                           addQuest();

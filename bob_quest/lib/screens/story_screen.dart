@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/story_data.dart';
+import '../models/story_chapter.dart';
 import '../models/story_page.dart';
 import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
+import '../widgets/grace_glow.dart';
 import '../widgets/royal_panel.dart';
 import 'main_screen.dart';
 
 class StoryScreen extends StatefulWidget {
-  // isReplay is true when the story is opened again from the Home tab
+  // Which chapter of the Chronicle to play (0 = the first one)
+  final int chapterIndex;
+  // isReplay is true when a chapter is opened from the Chronicle
   final bool isReplay;
 
-  const StoryScreen({super.key, this.isReplay = false});
+  const StoryScreen({
+    super.key,
+    this.chapterIndex = 0,
+    this.isReplay = false,
+  });
 
   @override
   State<StoryScreen> createState() => _StoryScreenState();
@@ -45,142 +54,30 @@ class _StoryScreenState extends State<StoryScreen> {
     }
   }
 
-  // The whole story, page by page.
-  // Some texts use double quotes "..." because they contain an apostrophe '.
-  List<StoryPage> makePages() {
-    const calm = 'assets/images/bob_calm.png';
-    const worried = 'assets/images/bob_worried.png';
-    const overwhelmed = 'assets/images/bob_overwhelmed.png';
+  // The chapter being played, with the hero's name inside its text.
+  StoryChapter getChapter() {
+    return makeChapters(heroName)[widget.chapterIndex];
+  }
 
-    const castle = 'assets/images/building_castle.png';
-    const market = 'assets/images/building_market.png';
-    const library = 'assets/images/building_library.png';
-    const cottage = 'assets/images/building_cottage.png';
-    const blacksmith = 'assets/images/building_blacksmith.png';
+  // Remembers that this chapter was read, so the Chronicle can drop "NEW".
+  Future<void> markRead() async {
+    SharedPreferencesAsync prefs = SharedPreferencesAsync();
+    List<String>? saved = await prefs.getStringList('readChapters');
 
-    const chapter1 = 'Chapter I: The Golden Age';
-    const chapter2 = 'Chapter II: The Dread Deadline';
-    const chapter3 = 'Chapter III: The Last Keeper';
-    const chapter4 = 'Chapter IV: Your Royal Duties';
-    const chapter5 = 'Chapter V: The Oath';
+    List<String> read = [];
+    if (saved != null) {
+      read.addAll(saved);
+    }
 
-    return [
-      // ----- Chapter I -----
-      StoryPage(
-        chapter: chapter1,
-        text: 'Hear ye, hear ye! Long ago, a great kingdom stood on a green hill, its banners snapping in the wind.',
-        bobImage: calm,
-        scene: castle,
-      ),
-      StoryPage(
-        chapter: chapter1,
-        text: 'Its markets were loud, its libraries were full, and its forge rang from sunrise to sunset.',
-        bobImage: calm,
-        scene: market,
-      ),
-      StoryPage(
-        chapter: chapter1,
-        text: 'In the castle lived a small, jumpy fellow named Bob, the Royal Keeper of Deadlines.',
-        bobImage: calm,
-      ),
-      StoryPage(
-        chapter: chapter1,
-        text: 'Every dawn, Bob rang the great bell, and every quest in the realm was finished on time. The kingdom never worried.',
-        bobImage: calm,
-        scene: cottage,
-      ),
-
-      // ----- Chapter II -----
-      StoryPage(
-        chapter: chapter2,
-        text: 'But one grey morning, a shadow rolled down from the mountains. The Dread Deadline had awakened.',
-        bobImage: worried,
-        scene: castle,
-      ),
-      StoryPage(
-        chapter: chapter2,
-        text: 'It crept closer, day by day, and nobody noticed until the great bell rang... too late.',
-        bobImage: worried,
-      ),
-      StoryPage(
-        chapter: chapter2,
-        text: "Quests piled up. Banners drooped. One by one, the kingdom's proud buildings crumbled into shadow.",
-        bobImage: overwhelmed,
-        scene: blacksmith,
-        sceneIsRuined: true,
-      ),
-      StoryPage(
-        chapter: chapter2,
-        text: 'The market shut its doors. The library went dark. Even the mighty castle vanished into the mist.',
-        bobImage: overwhelmed,
-        scene: library,
-        sceneIsRuined: true,
-      ),
-
-      // ----- Chapter III -----
-      StoryPage(
-        chapter: chapter3,
-        text: 'Bob searched every road and every tower for someone brave enough to break the curse.',
-        bobImage: worried,
-      ),
-      StoryPage(
-        chapter: chapter3,
-        text: '"Come, $heroName," he whispered. "This kingdom bears your name. Only you can save it."',
-        bobImage: calm,
-        scene: castle,
-        sceneIsRuined: true,
-      ),
-
-      // ----- Chapter IV -----
-      StoryPage(
-        chapter: chapter4,
-        text: 'Every assignment is a quest on the Quest Board. Give it a due date, and Bob will warn you as the deadline draws near.',
-        bobImage: calm,
-      ),
-      StoryPage(
-        chapter: chapter4,
-        text: 'Finish a quest on time, and the crown pays you in XP and gems. Finish it late, and the treasury stays shut.',
-        bobImage: calm,
-      ),
-      StoryPage(
-        chapter: chapter4,
-        text: 'Spend gems at the Armory to dress Bob in boots, shield, wand and crown. A well-armed Keeper is a happy Keeper!',
-        bobImage: calm,
-        wearsGear: true,
-      ),
-      StoryPage(
-        chapter: chapter4,
-        text: 'Or spend them to rebuild: a cottage, a market, a library, a blacksmith and a castle. Each gives the kingdom a new power.',
-        bobImage: calm,
-        scene: market,
-      ),
-      StoryPage(
-        chapter: chapter4,
-        text: 'But beware! The kingdom feels every deadline. When quests run overdue, the Dread Deadline lays siege to the walls!',
-        bobImage: overwhelmed,
-        scene: castle,
-        sceneIsRuined: true,
-      ),
-      StoryPage(
-        chapter: chapter4,
-        text: 'Finish your quests and rise in rank: Peasant, Squire, Knight... and one day, King of the realm.',
-        bobImage: calm,
-        wearsGear: true,
-      ),
-
-      // ----- Chapter V -----
-      StoryPage(
-        chapter: chapter5,
-        text: 'The bell is ready and the gates are open. Will you take up the quest, $heroName?',
-        bobImage: calm,
-        wearsGear: true,
-        scene: castle,
-      ),
-    ];
+    String thisChapter = '${widget.chapterIndex}';
+    if (!read.contains(thisChapter)) {
+      read.add(thisChapter);
+      await prefs.setStringList('readChapters', read);
+    }
   }
 
   void nextPage() {
-    int lastIndex = makePages().length - 1;
+    int lastIndex = getChapter().pages.length - 1;
     if (pageIndex < lastIndex) {
       setState(() {
         pageIndex = pageIndex + 1;
@@ -189,6 +86,7 @@ class _StoryScreenState extends State<StoryScreen> {
   }
 
   void finishStory() {
+    markRead(); // we don't need to wait for the saving to finish
     if (widget.isReplay) {
       Navigator.pop(context);
     } else {
@@ -201,9 +99,9 @@ class _StoryScreenState extends State<StoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    List<StoryPage> pages = makePages();
-    StoryPage page = pages[pageIndex];
-    bool isLastPage = pageIndex == pages.length - 1;
+    StoryChapter chapter = getChapter();
+    StoryPage page = chapter.pages[pageIndex];
+    bool isLastPage = pageIndex == chapter.pages.length - 1;
 
     List<String> gear = [];
     if (page.wearsGear) {
@@ -223,32 +121,40 @@ class _StoryScreenState extends State<StoryScreen> {
       }
       picture.add(sceneImage);
     }
+    // Bob stands in a soft golden light.
     picture.add(
-      BobView(bobImage: page.bobImage, gearImages: gear, height: 320),
+      GraceGlow(
+        size: 340,
+        child: BobView(bobImage: page.bobImage, gearImages: gear, height: 320),
+      ),
     );
 
     Widget bottomPart;
     if (isLastPage) {
+      String buttonText = 'Close the Chronicle';
+      if (!widget.isReplay) {
+        buttonText = 'Begin your quest';
+      }
       bottomPart = ElevatedButton(
         onPressed: finishStory,
-        child: Text(widget.isReplay ? 'Back to the Royal Hall' : 'Begin your quest'),
+        child: Text(buttonText),
       );
     } else {
       bottomPart = Text(
-        'Tap to continue   ${pageIndex + 1} / ${pages.length}',
-        style: const TextStyle(color: Colors.white54),
+        'Tap to continue   ${pageIndex + 1} / ${chapter.pages.length}',
+        style: const TextStyle(color: mutedText),
       );
     }
 
     return Scaffold(
-      backgroundColor: royalPurple,
+      backgroundColor: ashBlack,
       body: Container(
-        // A gradient from royal purple down to near-black, like a night sky.
+        // A radial gradient glows from the middle: warm brown into black.
         decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFF3A2370), Color(0xFF140A28)],
+          gradient: RadialGradient(
+            center: Alignment(0, -0.2),
+            radius: 1.1,
+            colors: [Color(0xFF2A2218), Color(0xFF070605)],
           ),
         ),
         child: SafeArea(
@@ -259,24 +165,33 @@ class _StoryScreenState extends State<StoryScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  // Chapter title on the left, Skip on the right.
+                  // Chapter number and name on the left, Skip on the right.
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
-                          page.chapter,
-                          style: royalTitle(16, color: gold),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'CHAPTER ${widget.chapterIndex + 1}',
+                              style: royalTitle(11, color: agedGold)
+                                  .copyWith(letterSpacing: 3),
+                            ),
+                            Text(chapter.title, style: royalTitle(18)),
+                          ],
                         ),
                       ),
                       TextButton(
                         onPressed: finishStory,
                         child: const Text(
                           'Skip',
-                          style: TextStyle(color: Colors.white70, fontSize: 16),
+                          style: TextStyle(color: mutedText, fontSize: 16),
                         ),
                       ),
                     ],
                   ),
+                  // A thin gold line, like the frames in the menus.
+                  Container(height: 1, color: dimGold),
                   Expanded(
                     child: Center(
                       // Fades when the page changes.
@@ -297,7 +212,7 @@ class _StoryScreenState extends State<StoryScreen> {
                     ),
                   ),
                   RoyalPanel(
-                    height: 170,
+                    height: 190,
                     // Typewriter: counts from 0 up to the number of letters.
                     // The key makes it start over on every new page.
                     child: TweenAnimationBuilder<int>(
@@ -305,9 +220,14 @@ class _StoryScreenState extends State<StoryScreen> {
                       tween: IntTween(begin: 0, end: page.text.length),
                       duration: Duration(milliseconds: page.text.length * 30),
                       builder: (context, lettersShown, child) {
+                        // Never show more letters than the text has.
+                        int shown = lettersShown;
+                        if (shown > page.text.length) {
+                          shown = page.text.length;
+                        }
                         return Text(
-                          page.text.substring(0, lettersShown),
-                          style: const TextStyle(fontSize: 20),
+                          page.text.substring(0, shown),
+                          style: loreText(22),
                         );
                       },
                     ),

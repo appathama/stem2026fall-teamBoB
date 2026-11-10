@@ -180,9 +180,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   Text('bob_quest', style: royalTitle(40)),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Turn your to-do list into a kingdom.',
-                    style: TextStyle(fontSize: 16),
+                    style: loreText(18),
                   ),
                   const SizedBox(height: 12),
                   Row(children: skyline),
@@ -207,7 +207,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             labelText: 'Your name',
                             border: OutlineInputBorder(),
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: ashBlack,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -218,11 +218,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             labelText: 'Password',
                             border: OutlineInputBorder(),
                             filled: true,
-                            fillColor: Colors.white,
+                            fillColor: ashBlack,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(errorText, style: TextStyle(color: Colors.red.shade800)),
+                        Text(errorText, style: TextStyle(color: Colors.red.shade300)),
                         const SizedBox(height: 8),
                         SizedBox(
                           width: double.infinity,

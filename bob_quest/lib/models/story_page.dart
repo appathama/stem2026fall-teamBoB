@@ -1,10 +1,9 @@
-// One page of the story.
+// One page of a story chapter.
 //
 // The { } in the constructor make these NAMED parameters (you write the name
 // when you make a page). Values with "= something" are optional: if you leave
 // them out, Dart uses the default after the equals sign.
 class StoryPage {
-  String chapter; // the chapter title shown above the picture
   String text; // the words that are typed out
   String bobImage; // which Bob picture to show
   bool wearsGear; // true = Bob wears all of his gear
@@ -12,7 +11,6 @@ class StoryPage {
   bool sceneIsRuined; // true = the scene is drawn grey and faded
 
   StoryPage({
-    required this.chapter,
     required this.text,
     required this.bobImage,
     this.wearsGear = false,
