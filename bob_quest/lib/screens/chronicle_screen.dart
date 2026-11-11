@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/account_helper.dart';
 import '../helpers/story_data.dart';
 import '../models/story_chapter.dart';
 import '../theme/royal_style.dart';
@@ -29,7 +30,7 @@ class _ChronicleScreenState extends State<ChronicleScreen> {
 
   Future<void> loadRead() async {
     SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    List<String>? saved = await prefs.getStringList('readChapters');
+    List<String>? saved = await prefs.getStringList(getSaveKey('readChapters'));
     if (!mounted) return;
     setState(() {
       readChapters = [];

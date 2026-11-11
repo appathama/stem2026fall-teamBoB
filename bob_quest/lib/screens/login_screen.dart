@@ -1,5 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
 import '../widgets/royal_panel.dart';
@@ -15,32 +15,38 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   TextEditingController nameController = TextEditingController();
+  TextEditingController emailController = TextEditingController();
   TextEditingController passwordController = TextEditingController();
 
-  bool isChecking = true; // true while we look for a saved login
+  bool isChecking = true; // true while we ask Firebase "is someone logged in?"
   bool isSignUp = false; // false = Log In mode, true = Sign Up mode
+  bool isWorking = false; // true while we wait for Firebase to answer
   String errorText = '';
+  String infoText = '';
 
   @override
   void initState() {
     super.initState();
-    checkSavedLogin();
+    checkSignedIn();
   }
 
   @override
   void dispose() {
     nameController.dispose();
+    emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
 
-  // If you were already logged in last time, skip straight to the app
-  Future<void> checkSavedLogin() async {
-    SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    String? loggedInUser = await prefs.getString('loggedInUser');
+  // Firebase remembers who is logged in, even after you close the app.
+  // authStateChanges() is a stream (a pipe that delivers answers over time).
+  // .first means "just give me the first answer": a user, or null if nobody
+  // is logged in.
+  Future<void> checkSignedIn() async {
+    User? user = await FirebaseAuth.instance.authStateChanges().first;
     if (!mounted) return;
 
-    if (loggedInUser != null) {
+    if (user != null) {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const MainScreen()),
@@ -54,92 +60,134 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void showError(String message) {
     setState(() {
+      infoText = '';
       errorText = message;
     });
   }
 
+  // Firebase reports problems as short codes like 'wrong-password'.
+  // This turns each code into a sentence a person can understand.
+  String friendlyError(String code) {
+    if (code == 'email-already-in-use') {
+      return 'That email already has a kingdom. Tap "Log In" below.';
+    }
+    if (code == 'weak-password') {
+      return 'Password needs at least 6 characters.';
+    }
+    if (code == 'invalid-email') {
+      return 'That email address does not look right.';
+    }
+    if (code == 'user-not-found' ||
+        code == 'wrong-password' ||
+        code == 'invalid-credential') {
+      return 'Wrong email or password.';
+    }
+    if (code == 'user-disabled') {
+      return 'This account has been disabled.';
+    }
+    if (code == 'too-many-requests') {
+      return 'Too many tries. Wait a minute and try again.';
+    }
+    if (code == 'network-request-failed') {
+      return 'No internet connection. Check it and try again.';
+    }
+    if (code == 'operation-not-allowed') {
+      return 'Email login is not switched on in your Firebase project yet.';
+    }
+    return 'Something went wrong ($code).';
+  }
+
   Future<void> submit() async {
     String name = nameController.text.trim();
+    String email = emailController.text.trim();
     String password = passwordController.text;
 
-    if (name.isEmpty || password.isEmpty) {
-      showError('Please fill in both boxes.');
+    if (email.isEmpty || password.isEmpty) {
+      showError('Please fill in your email and password.');
+      return;
+    }
+    if (isSignUp && name.isEmpty) {
+      showError('Please tell us your hero name.');
+      return;
+    }
+    if (isSignUp && password.length < 6) {
+      showError('Password needs at least 6 characters.');
       return;
     }
 
-    SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    String? savedName = await prefs.getString('accountName');
-    String? savedPassword = await prefs.getString('accountPassword');
-    if (!mounted) return;
+    setState(() {
+      isWorking = true;
+      errorText = '';
+      infoText = '';
+    });
 
-    if (isSignUp) {
-      if (savedName != null) {
-        showError('An adventurer already exists on this device. Tap "Log In" below.');
-        return;
+    // try { ... } catch { ... } means: "try this, and if it fails, don't
+    // crash, run the catch part instead". Talking to Firebase can fail (wrong
+    // password, no internet), so we always wrap it.
+    try {
+      if (isSignUp) {
+        // Creates a real account on Firebase's servers.
+        UserCredential result = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(email: email, password: password);
+        // Save the hero name inside the account, then refresh our copy of it.
+        await result.user?.updateDisplayName(name);
+        await result.user?.reload();
+      } else {
+        // Firebase checks the email and password against the real account.
+        await FirebaseAuth.instance
+            .signInWithEmailAndPassword(email: email, password: password);
       }
-      if (password.length < 4) {
-        showError('Password needs at least 4 characters.');
-        return;
-      }
-      await prefs.setString('accountName', name);
-      await prefs.setString('accountPassword', password);
-    } else {
-      if (savedName == null) {
-        showError('No adventurer found yet. Tap "Sign Up" below.');
-        return;
-      }
-      if (savedName.toLowerCase() != name.toLowerCase() || savedPassword != password) {
-        showError('Wrong name or password.');
-        return;
-      }
+    } on FirebaseAuthException catch (e) {
+      // e.code is the short code, like 'wrong-password'.
+      if (!mounted) return;
+      setState(() {
+        isWorking = false;
+      });
+      showError(friendlyError(e.code));
+      return;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isWorking = false;
+      });
+      showError('Something went wrong. Please try again.');
+      return;
     }
 
-    // Remember that we are logged in, so the app opens straight to Home next time
-    await prefs.setString('loggedInUser', name);
     if (!mounted) return;
 
+    // New players hear the story first. Returning players go straight in.
+    Widget nextScreen = const MainScreen();
+    if (isSignUp) {
+      nextScreen = const StoryScreen();
+    }
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => const StoryScreen()),
+      MaterialPageRoute(builder: (context) => nextScreen),
     );
   }
 
-  // A pop-up that asks "are you sure?" before deleting everything
-  Future<void> askToReset() async {
-    bool? sure = await showDialog<bool>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Reset everything?'),
-          content: const Text(
-            'This deletes your adventurer, quests, gems and gear on this device. It cannot be undone.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context, false);
-              },
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context, true);
-              },
-              child: const Text('Delete everything'),
-            ),
-          ],
-        );
-      },
-    );
+  // Firebase emails the player a link to choose a new password.
+  Future<void> resetPassword() async {
+    String email = emailController.text.trim();
+    if (email.isEmpty) {
+      showError('Type your email in the email box first, then tap "Forgot password?" again.');
+      return;
+    }
 
-    if (sure == true) {
-      SharedPreferencesAsync prefs = SharedPreferencesAsync();
-      await prefs.clear();
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
       if (!mounted) return;
       setState(() {
-        isSignUp = true;
-        errorText = 'Everything was deleted. Create a new adventurer!';
+        errorText = '';
+        infoText = 'If $email has a kingdom, a reset link is on its way. Check your inbox (and spam).';
       });
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      showError(friendlyError(e.code));
+    } catch (e) {
+      if (!mounted) return;
+      showError('Something went wrong. Please try again.');
     }
   }
 
@@ -166,6 +214,33 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Image.asset(path, fit: BoxFit.contain),
           ),
         ),
+      );
+    }
+
+    // The hero-name box only appears when signing up.
+    List<Widget> nameBox = [];
+    if (isSignUp) {
+      nameBox = [
+        TextField(
+          controller: nameController,
+          decoration: const InputDecoration(
+            labelText: 'Your hero name',
+            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: ashBlack,
+          ),
+        ),
+        const SizedBox(height: 12),
+      ];
+    }
+
+    // While waiting for Firebase, the button shows a small spinner.
+    Widget buttonLabel = Text(isSignUp ? 'Sign Up' : 'Log In');
+    if (isWorking) {
+      buttonLabel = const SizedBox(
+        height: 18,
+        width: 18,
+        child: CircularProgressIndicator(strokeWidth: 2),
       );
     }
 
@@ -201,10 +276,12 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: royalTitle(18),
                         ),
                         const SizedBox(height: 16),
+                        ...nameBox,
                         TextField(
-                          controller: nameController,
+                          controller: emailController,
+                          keyboardType: TextInputType.emailAddress,
                           decoration: const InputDecoration(
-                            labelText: 'Your name',
+                            labelText: 'Email',
                             border: OutlineInputBorder(),
                             filled: true,
                             fillColor: ashBlack,
@@ -214,6 +291,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         TextField(
                           controller: passwordController,
                           obscureText: true,
+                          // Pressing Enter on the keyboard works like the button.
+                          onSubmitted: (value) {
+                            if (!isWorking) {
+                              submit();
+                            }
+                          },
                           decoration: const InputDecoration(
                             labelText: 'Password',
                             border: OutlineInputBorder(),
@@ -222,13 +305,23 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        Text(errorText, style: TextStyle(color: Colors.red.shade300)),
+                        Text(
+                          errorText,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.red.shade300),
+                        ),
+                        Text(
+                          infoText,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: brightGold),
+                        ),
                         const SizedBox(height: 8),
                         SizedBox(
                           width: double.infinity,
+                          // onPressed: null switches the button off.
                           child: ElevatedButton(
-                            onPressed: submit,
-                            child: Text(isSignUp ? 'Sign Up' : 'Log In'),
+                            onPressed: isWorking ? null : submit,
+                            child: buttonLabel,
                           ),
                         ),
                         TextButton(
@@ -236,17 +329,20 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() {
                               isSignUp = !isSignUp;
                               errorText = '';
+                              infoText = '';
                             });
                           },
                           child: Text(isSignUp ? 'I already have a kingdom - Log In' : 'New here? Sign Up'),
                         ),
-                        TextButton(
-                          onPressed: askToReset,
-                          child: const Text(
-                            'Forgot password? Reset everything',
-                            style: TextStyle(fontSize: 12),
+                        // "Forgot password?" only makes sense when logging in.
+                        if (!isSignUp)
+                          TextButton(
+                            onPressed: resetPassword,
+                            child: const Text(
+                              'Forgot password?',
+                              style: TextStyle(fontSize: 13),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
@@ -102,8 +102,8 @@ class HomeScreen extends StatelessWidget {
   }
 
   Future<void> logout(BuildContext context) async {
-    SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    await prefs.remove('loggedInUser');
+    // Tells Firebase this person is no longer logged in.
+    await FirebaseAuth.instance.signOut();
     if (!context.mounted) return;
     Navigator.pushReplacement(
       context,

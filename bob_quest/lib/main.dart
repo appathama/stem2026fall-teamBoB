@@ -1,18 +1,41 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'firebase_config.dart';
 import 'screens/login_screen.dart';
+import 'screens/setup_needed_screen.dart';
 import 'theme/royal_style.dart';
 
 // main() is where every Dart app starts.
-void main() {
-  runApp(const MyApp());
+// It is now "async" because starting Firebase takes a moment, and we must
+// "await" (wait for) it BEFORE the first screen appears.
+Future<void> main() async {
+  // Needed when we do work before runApp(). It gets Flutter ready first.
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // If you have not pasted your Firebase details yet, skip Firebase and show
+  // a friendly message instead of crashing.
+  bool isSetUp = !firebaseConfig.apiKey.startsWith('PASTE');
+  if (isSetUp) {
+    await Firebase.initializeApp(options: firebaseConfig);
+  }
+
+  runApp(MyApp(firebaseReady: isSetUp));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final bool firebaseReady;
+
+  const MyApp({super.key, this.firebaseReady = true});
 
   @override
   Widget build(BuildContext context) {
+    // The first screen is the login, unless Firebase still needs setting up.
+    Widget firstScreen = const LoginScreen();
+    if (!firebaseReady) {
+      firstScreen = const SetupNeededScreen();
+    }
+
     return MaterialApp(
       title: 'bob_quest',
       debugShowCheckedModeBanner: false,
@@ -101,7 +124,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const LoginScreen(),
+      home: firstScreen,
     );
   }
 }

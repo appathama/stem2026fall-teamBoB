@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/account_helper.dart';
 import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
@@ -38,7 +39,8 @@ class _MainScreenState extends State<MainScreen> {
   String rewardDay = '';
 
   // The name the player typed when they signed up. It names the kingdom.
-  String heroName = 'Adventurer';
+  // The hero name saved in the player's Firebase account.
+  String heroName = getHeroName();
 
   List<ShopItem> shopItems = [
     ShopItem('Leather Boots', 5, Icons.hiking, 'assets/images/gear_boots.png'),
@@ -125,34 +127,28 @@ class _MainScreenState extends State<MainScreen> {
       }
     }
 
-    await prefs.setStringList('quests', lines);
-    await prefs.setInt('totalXp', totalXp);
-    await prefs.setInt('totalGems', totalGems);
-    await prefs.setStringList('ownedItems', ownedNames);
-    await prefs.setStringList('builtBuildings', builtNames);
-    await prefs.setInt('rewardedToday', rewardedToday);
-    await prefs.setString('rewardDay', rewardDay);
+    await prefs.setStringList(getSaveKey('quests'), lines);
+    await prefs.setInt(getSaveKey('totalXp'), totalXp);
+    await prefs.setInt(getSaveKey('totalGems'), totalGems);
+    await prefs.setStringList(getSaveKey('ownedItems'), ownedNames);
+    await prefs.setStringList(getSaveKey('builtBuildings'), builtNames);
+    await prefs.setInt(getSaveKey('rewardedToday'), rewardedToday);
+    await prefs.setString(getSaveKey('rewardDay'), rewardDay);
   }
 
   Future<void> loadData() async {
     SharedPreferencesAsync prefs = SharedPreferencesAsync();
 
-    List<String>? lines = await prefs.getStringList('quests');
-    int? savedXp = await prefs.getInt('totalXp');
-    int? savedGems = await prefs.getInt('totalGems');
-    List<String>? ownedNames = await prefs.getStringList('ownedItems');
-    List<String>? builtNames = await prefs.getStringList('builtBuildings');
-    int? savedRewarded = await prefs.getInt('rewardedToday');
-    String? savedRewardDay = await prefs.getString('rewardDay');
-    String? savedName = await prefs.getString('accountName');
+    List<String>? lines = await prefs.getStringList(getSaveKey('quests'));
+    int? savedXp = await prefs.getInt(getSaveKey('totalXp'));
+    int? savedGems = await prefs.getInt(getSaveKey('totalGems'));
+    List<String>? ownedNames = await prefs.getStringList(getSaveKey('ownedItems'));
+    List<String>? builtNames = await prefs.getStringList(getSaveKey('builtBuildings'));
+    int? savedRewarded = await prefs.getInt(getSaveKey('rewardedToday'));
+    String? savedRewardDay = await prefs.getString(getSaveKey('rewardDay'));
 
     // The screen may have closed while we were waiting for the data.
     if (!mounted) return;
-
-    // Load the hero's name first, even on the very first run.
-    setState(() {
-      heroName = savedName ?? 'Adventurer';
-    });
 
     // First time opening the app: nothing else saved yet.
     if (lines == null) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../helpers/account_helper.dart';
 import '../helpers/story_data.dart';
 import '../models/story_chapter.dart';
 import '../models/story_page.dart';
@@ -27,7 +28,8 @@ class StoryScreen extends StatefulWidget {
 
 class _StoryScreenState extends State<StoryScreen> {
   int pageIndex = 0;
-  String heroName = 'Adventurer';
+  // The hero name saved in the player's Firebase account.
+  String heroName = getHeroName();
 
   List<String> allGear = [
     'assets/images/gear_boots.png',
@@ -37,23 +39,6 @@ class _StoryScreenState extends State<StoryScreen> {
     'assets/images/gear_gem.png',
   ];
 
-  @override
-  void initState() {
-    super.initState();
-    loadName();
-  }
-
-  Future<void> loadName() async {
-    SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    String? savedName = await prefs.getString('accountName');
-    if (!mounted) return;
-    if (savedName != null) {
-      setState(() {
-        heroName = savedName;
-      });
-    }
-  }
-
   // The chapter being played, with the hero's name inside its text.
   StoryChapter getChapter() {
     return makeChapters(heroName)[widget.chapterIndex];
@@ -62,7 +47,7 @@ class _StoryScreenState extends State<StoryScreen> {
   // Remembers that this chapter was read, so the Chronicle can drop "NEW".
   Future<void> markRead() async {
     SharedPreferencesAsync prefs = SharedPreferencesAsync();
-    List<String>? saved = await prefs.getStringList('readChapters');
+    List<String>? saved = await prefs.getStringList(getSaveKey('readChapters'));
 
     List<String> read = [];
     if (saved != null) {
@@ -72,7 +57,7 @@ class _StoryScreenState extends State<StoryScreen> {
     String thisChapter = '${widget.chapterIndex}';
     if (!read.contains(thisChapter)) {
       read.add(thisChapter);
-      await prefs.setStringList('readChapters', read);
+      await prefs.setStringList(getSaveKey('readChapters'), read);
     }
   }
 
