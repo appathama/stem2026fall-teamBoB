@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/account_helper.dart';
+import '../helpers/boss_helper.dart';
+import '../helpers/boss_story_data.dart';
 import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
@@ -15,6 +17,7 @@ import 'hero_screen.dart';
 import 'shop_screen.dart';
 import 'kingdom_screen.dart';
 import 'story_screen.dart';
+import 'cutscene_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -37,6 +40,11 @@ class _MainScreenState extends State<MainScreen> {
   // These track how many rewards were earned today.
   int rewardedToday = 0;
   String rewardDay = '';
+
+  // The weekly boss record: how many times it was beaten, and the week
+  // (its Monday) in which the player last beat it.
+  int bossesSlain = 0;
+  String bossWeekWon = '';
 
   // The name the player typed when they signed up. It names the kingdom.
   // The hero name saved in the player's Firebase account.
@@ -134,6 +142,8 @@ class _MainScreenState extends State<MainScreen> {
     await prefs.setStringList(getSaveKey('builtBuildings'), builtNames);
     await prefs.setInt(getSaveKey('rewardedToday'), rewardedToday);
     await prefs.setString(getSaveKey('rewardDay'), rewardDay);
+    await prefs.setInt(getSaveKey('bossesSlain'), bossesSlain);
+    await prefs.setString(getSaveKey('bossWeekWon'), bossWeekWon);
   }
 
   Future<void> loadData() async {
@@ -146,9 +156,17 @@ class _MainScreenState extends State<MainScreen> {
     List<String>? builtNames = await prefs.getStringList(getSaveKey('builtBuildings'));
     int? savedRewarded = await prefs.getInt(getSaveKey('rewardedToday'));
     String? savedRewardDay = await prefs.getString(getSaveKey('rewardDay'));
+    int? savedSlain = await prefs.getInt(getSaveKey('bossesSlain'));
+    String? savedWeekWon = await prefs.getString(getSaveKey('bossWeekWon'));
 
     // The screen may have closed while we were waiting for the data.
     if (!mounted) return;
+
+    // The boss record loads even if no quests were saved yet.
+    setState(() {
+      bossesSlain = savedSlain ?? 0;
+      bossWeekWon = savedWeekWon ?? '';
+    });
 
     // First time opening the app: nothing else saved yet.
     if (lines == null) {
@@ -273,7 +291,7 @@ class _MainScreenState extends State<MainScreen> {
     saveData();
   }
 
-  void completeQuest(Quest quest) {
+  Future<void> completeQuest(Quest quest) async {
     // A new day? Start counting rewards again from 0.
     String today = getTodayText();
     if (rewardDay != today) {
@@ -312,11 +330,39 @@ class _MainScreenState extends State<MainScreen> {
     showMessage(message);
     saveData();
 
+    // Did this quest finish off the Dread Deadline? If so, the victory
+    // cutscene plays. "await" waits until the player has watched it.
+    await checkBossVictory();
+    if (!mounted) return;
+
     // A new level? Show the banner.
     int levelAfter = getLevel();
     if (levelAfter > levelBefore) {
       showLevelUp(levelBefore, levelAfter);
     }
+  }
+
+  // The boss is beaten when every quest due this week is finished.
+  // bossWeekWon makes sure it only counts once per week.
+  Future<void> checkBossVictory() async {
+    BossStatus boss = getBossStatus(quests);
+    if (!boss.isDefeated()) return;
+    if (bossWeekWon == getWeekKey()) return;
+
+    setState(() {
+      bossWeekWon = getWeekKey();
+      bossesSlain = bossesSlain + 1;
+    });
+    saveData();
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CutsceneScreen(
+          shots: makeBossVictory(heroName, bossesSlain),
+        ),
+      ),
+    );
   }
 
   // The "LEVEL UP" banner. If a chapter of the Chronicle unlocks at the new
@@ -411,6 +457,7 @@ class _MainScreenState extends State<MainScreen> {
         shopItems: shopItems,
         buildings: buildings,
         kingdomName: 'Kingdom of $heroName',
+        bossesSlain: bossesSlain,
       ),
       QuestsScreen(
         quests: quests,

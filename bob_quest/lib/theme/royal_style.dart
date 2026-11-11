@@ -15,6 +15,7 @@ const Color dimGold = Color(0xFF7D6436); // thin inner lines
 const Color ivory = Color(0xFFE9E1CD); // normal writing
 const Color mutedText = Color(0xFF9A927F); // quiet grey writing
 const Color bloodRed = Color(0xFF6E1B1B); // buttons
+const Color bossRed = Color(0xFFC0392B); // the boss's health bar and rage
 
 // Titles: Cinzel is an old Roman-carving style font, with wide letter gaps.
 // "{Color color = brightGold}" is an optional named parameter:

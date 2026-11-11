@@ -6,6 +6,7 @@ import '../models/building.dart';
 import '../helpers/mood_helper.dart';
 import '../helpers/rank_helper.dart';
 import '../theme/royal_style.dart';
+import '../widgets/boss_card.dart';
 import '../widgets/bob_view.dart';
 import '../widgets/grace_glow.dart';
 import '../widgets/kingdom_skyline.dart';
@@ -21,6 +22,7 @@ class HomeScreen extends StatelessWidget {
   final List<ShopItem> shopItems;
   final List<Building> buildings;
   final String kingdomName;
+  final int bossesSlain; // how many times the weekly boss was beaten
 
   const HomeScreen({
     super.key,
@@ -30,6 +32,7 @@ class HomeScreen extends StatelessWidget {
     required this.shopItems,
     required this.buildings,
     required this.kingdomName,
+    required this.bossesSlain,
   });
 
   final int xpPerLevel = 50;
@@ -171,6 +174,9 @@ class HomeScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                 ),
               ),
+              const SizedBox(height: 12),
+              // The weekly boss: its health is the quests due this week.
+              BossCard(quests: quests, bossesSlain: bossesSlain),
               const SizedBox(height: 8),
               GraceGlow(
                 size: 360,
