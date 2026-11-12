@@ -38,6 +38,7 @@ List<CutsceneShot> makeBossIntro(String heroName) {
     // Now it is close, and the screen shakes.
     CutsceneShot(
       text: '"I AM THE DEADLINE," it roars. "AND I HAVE NEVER ONCE BEEN LATE."',
+      sound: 'roar',
       showBoss: true,
       bossScale: 1.0,
       redGlow: true,
@@ -61,6 +62,7 @@ List<CutsceneShot> makeBossIntro(String heroName) {
     ),
     CutsceneShot(
       title: 'THE BATTLE BEGINS',
+      sound: 'bell',
       text: 'Strike it down with deeds, not swords.',
     ),
   ];
@@ -77,6 +79,7 @@ List<CutsceneShot> makeBossVictory(String heroName, int timesSlain) {
   return [
     CutsceneShot(
       text: '"No... every quest... finished?" The Dread Deadline shudders.',
+      sound: 'roar',
       showBoss: true,
       bossScale: 1.0,
       redGlow: true,
@@ -102,6 +105,7 @@ List<CutsceneShot> makeBossVictory(String heroName, int timesSlain) {
     ),
     CutsceneShot(
       text: 'The great bell tolls across the kingdom. For one whole week, the realm is on time.',
+      sound: 'bell',
       bobImage: _bobCalm,
       bobWearsGear: true,
       scene: _castle,
@@ -114,6 +118,7 @@ List<CutsceneShot> makeBossVictory(String heroName, int timesSlain) {
     ),
     CutsceneShot(
       title: 'DREAD SLAYER',
+      sound: 'victory',
       text: count,
     ),
   ];

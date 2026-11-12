@@ -4,6 +4,7 @@ import '../models/quest.dart';
 import '../helpers/account_helper.dart';
 import '../helpers/boss_helper.dart';
 import '../helpers/boss_story_data.dart';
+import '../helpers/sound_manager.dart';
 import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
 import '../widgets/royal_panel.dart';
@@ -30,7 +31,14 @@ class _BossScreenState extends State<BossScreen> {
   @override
   void initState() {
     super.initState();
+    soundManager.playBossMusic(); // the boss has its own dark music
     checkIntro();
+  }
+
+  @override
+  void dispose() {
+    soundManager.playThemeMusic(); // back to the music the player chose
+    super.dispose();
   }
 
   // The first time the player visits the boss, the intro cutscene plays.

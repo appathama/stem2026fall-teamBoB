@@ -12,6 +12,7 @@ import '../widgets/grace_glow.dart';
 import '../widgets/kingdom_skyline.dart';
 import '../widgets/quote_card.dart';
 import '../widgets/royal_panel.dart';
+import '../widgets/sound_dialog.dart';
 import 'login_screen.dart';
 import 'chronicle_screen.dart';
 
@@ -131,6 +132,17 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Royal Hall'),
         actions: [
+          // The sound window: volume bars and music themes.
+          IconButton(
+            icon: const Icon(Icons.music_note),
+            tooltip: 'Sound',
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) => const SoundDialog(),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.menu_book),
             tooltip: 'The Chronicle',

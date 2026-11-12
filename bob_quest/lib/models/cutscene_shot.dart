@@ -16,6 +16,7 @@ class CutsceneShot {
   bool sceneIsRuined; // true = the building is drawn grey and faded
   bool redGlow; // true = the light turns red (danger)
   bool shake; // true = the screen trembles and flashes red
+  String sound; // a sound effect when the shot starts ('' = none)
 
   CutsceneShot({
     required this.text,
@@ -29,5 +30,6 @@ class CutsceneShot {
     this.sceneIsRuined = false,
     this.redGlow = false,
     this.shake = false,
+    this.sound = '',
   });
 }

@@ -2,6 +2,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'firebase_config.dart';
+import 'helpers/sound_manager.dart';
 import 'screens/login_screen.dart';
 import 'screens/setup_needed_screen.dart';
 import 'theme/royal_style.dart';
@@ -19,6 +20,9 @@ Future<void> main() async {
   if (isSetUp) {
     await Firebase.initializeApp(options: firebaseConfig);
   }
+
+  // Load the saved music volume and theme before the first screen.
+  await soundManager.loadSettings();
 
   runApp(MyApp(firebaseReady: isSetUp));
 }
@@ -124,6 +128,17 @@ class MyApp extends StatelessWidget {
           ),
         ),
       ),
+      // builder wraps EVERY screen of the app. The Listener notices any touch
+      // anywhere, and the first touch starts the music. (Browsers only allow
+      // sound after the player has touched the page.)
+      builder: (context, child) {
+        return Listener(
+          onPointerUp: (event) {
+            soundManager.onUserTouch();
+          },
+          child: child,
+        );
+      },
       home: firstScreen,
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:math'; // gives us sin(), used for the screen shake
 import 'package:flutter/material.dart';
+import '../helpers/sound_manager.dart';
 import '../models/cutscene_shot.dart';
 import '../theme/royal_style.dart';
 import '../widgets/bob_view.dart';
@@ -32,11 +33,26 @@ class _CutsceneScreenState extends State<CutsceneScreen> {
     'assets/images/gear_gem.png',
   ];
 
+  @override
+  void initState() {
+    super.initState();
+    playShotSound();
+  }
+
+  // Plays the sound effect of the current shot, if it has one.
+  void playShotSound() {
+    String name = widget.shots[shotIndex].sound;
+    if (name != '') {
+      soundManager.playEffect(name);
+    }
+  }
+
   void nextShot() {
     if (shotIndex < widget.shots.length - 1) {
       setState(() {
         shotIndex = shotIndex + 1;
       });
+      playShotSound();
     } else {
       finish();
     }

@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/account_helper.dart';
 import '../helpers/boss_helper.dart';
 import '../helpers/boss_story_data.dart';
+import '../helpers/sound_manager.dart';
 import '../models/quest.dart';
 import '../models/shop_item.dart';
 import '../models/building.dart';
@@ -330,6 +331,13 @@ class _MainScreenState extends State<MainScreen> {
     showMessage(message);
     saveData();
 
+    // A happy chime when it paid a reward, a dull thud when it was late.
+    if (earnsReward) {
+      soundManager.playEffect('quest_done');
+    } else {
+      soundManager.playEffect('quest_late');
+    }
+
     // Did this quest finish off the Dread Deadline? If so, the victory
     // cutscene plays. "await" waits until the player has watched it.
     await checkBossVictory();
@@ -368,6 +376,7 @@ class _MainScreenState extends State<MainScreen> {
   // The "LEVEL UP" banner. If a chapter of the Chronicle unlocks at the new
   // level, it also offers to read it right away.
   void showLevelUp(int oldLevel, int newLevel) {
+    soundManager.playEffect('level_up');
     List<StoryChapter> chapters = makeChapters(heroName);
 
     // Find the chapter that unlocked, if there is one (-1 means none).
@@ -427,6 +436,7 @@ class _MainScreenState extends State<MainScreen> {
         item.isOwned = true;
       });
       saveData();
+      soundManager.playEffect('coin');
     }
   }
 
@@ -442,6 +452,7 @@ class _MainScreenState extends State<MainScreen> {
     });
 
     showMessage('${building.name} built! ${building.perk}');
+    soundManager.playEffect('build');
     saveData();
   }
 
